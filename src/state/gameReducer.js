@@ -1,10 +1,13 @@
-import { ROOMS } from '../data/content.js';
+import { ROOMS, GAME } from '../data/content.js';
+
+const firstRoom = () => [...ROOMS].sort((a, b) => a.order - b.order)[0];
 
 export function makeInitialState() {
   return {
     screen: 'start',
-    language: 'python',
-    currentRoomId: 'workspace',
+    language: GAME.defaultLanguage,
+    currentRoomId: firstRoom().id,
+    discovered: new Set(),
     examined: new Set(),
     unlockedLocks: new Set(),
     revealedPuzzles: new Set(),
@@ -22,6 +25,12 @@ export function gameReducer(state, action) {
 
     case 'SET_LANGUAGE':
       return { ...state, language: action.language };
+
+    case 'DISCOVER':
+      return {
+        ...state,
+        discovered: new Set([...state.discovered, action.objectId]),
+      };
 
     case 'EXAMINE':
       return {
@@ -47,7 +56,7 @@ export function gameReducer(state, action) {
         ...state,
         hintLevel: {
           ...state.hintLevel,
-          [action.id]: Math.min((state.hintLevel[action.id] || 0) + 1, 3),
+          [action.id]: Math.min((state.hintLevel[action.id] || 0) + 1, action.max ?? Infinity),
         },
       };
 
@@ -64,6 +73,7 @@ export function gameReducer(state, action) {
         ...state,
         roomCleared: newCleared,
         currentRoomId: nextRoom.id,
+        discovered: new Set(),
         examined: new Set(),
         unlockedLocks: new Set(),
         revealedPuzzles: new Set(),
@@ -81,13 +91,6 @@ export function gameReducer(state, action) {
 }
 
 // ── Selectors ───────────────────────────────────────────────────────────────
-
-/** position 순으로 정렬된 [digit | null] 배열 */
-export function digitsCollected(room, state) {
-  return [...room.puzzles]
-    .sort((a, b) => a.reward.position - b.reward.position)
-    .map(p => state.solvedPuzzles.has(p.id) ? p.reward.digit : null);
-}
 
 export function isRoomCleared(roomId, state) {
   return state.roomCleared.has(roomId);

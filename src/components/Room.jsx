@@ -1,34 +1,38 @@
 import { useState } from 'react';
-import { KeyRound, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { GAME } from '../data/content.js';
 import Hotspot from './Hotspot.jsx';
+import ObjectHotspot from './ObjectHotspot.jsx';
 import ExamineModal from './ExamineModal.jsx';
 import LockModal from './LockModal.jsx';
 import PuzzleModal from './PuzzleModal.jsx';
-import ClueNote from './ClueNote.jsx';
 import Keypad from './Keypad.jsx';
 
 export default function Room({ room, state, dispatch }) {
-  const [examining, setExamining]   = useState(null); // objectId
-  const [lockingId, setLockingId]   = useState(null); // lockId
-  const [puzzleId, setPuzzleId]     = useState(null); // puzzleId
-  const [padOpen, setPadOpen]       = useState(false);
-  const [introDone, setIntroDone]   = useState(false);
+  const [examining, setExamining] = useState(null);
+  const [lockingId, setLockingId] = useState(null);
+  const [puzzleId, setPuzzleId]   = useState(null);
+  const [padOpen, setPadOpen]     = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const [ripple, setRipple]       = useState(null);
 
-  const { examined, unlockedLocks, revealedPuzzles, solvedPuzzles, hintLevel, language } = state;
+  const { discovered, examined, unlockedLocks, revealedPuzzles, solvedPuzzles, hintLevel, language } = state;
 
-  const solvedCount = room.puzzles.filter(p => solvedPuzzles.has(p.id)).length;
-  const totalPuzzles = room.puzzles.length;
+  const solvedCount     = room.puzzles.filter(p => solvedPuzzles.has(p.id)).length;
+  const totalPuzzles    = room.puzzles.length;
+  const discoveredCount = room.objects.filter(o => discovered.has(o.id)).length;
+  const totalObjects    = room.objects.length;
 
   // ── handlers ──────────────────────────────────────────────────────────────
 
   const openObject = obj => {
-    dispatch({ type: 'EXAMINE', objectId: obj.id });
+    dispatch({ type: 'DISCOVER', objectId: obj.id });
+    dispatch({ type: 'EXAMINE',  objectId: obj.id });
     setExamining(obj.id);
   };
 
   const openLock = lock => {
     if (unlockedLocks.has(lock.id)) {
-      // lock already open → show the revealed puzzle
       const puzzle = room.puzzles.find(p => p.id === lock.reveals);
       if (puzzle) setPuzzleId(puzzle.id);
     } else {
@@ -36,36 +40,24 @@ export default function Room({ room, state, dispatch }) {
     }
   };
 
+  const handleRoomClick = e => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setRipple({ x: e.clientX - rect.left, y: e.clientY - rect.top, key: Date.now() });
+  };
+
   // ── hotspot state classes ──────────────────────────────────────────────────
 
-  const objectClass = obj => examined.has(obj.id) ? 'examined' : '';
-
-  const lockClass = lock => {
-    if (!unlockedLocks.has(lock.id)) return 'lock-locked';
-    const puzzle = room.puzzles.find(p => p.id === lock.reveals);
-    if (puzzle && solvedPuzzles.has(puzzle.id)) return 'lock-solved';
-    return 'lock-unlocked';
-  };
-
-  const lockBadge = lock => {
-    if (!unlockedLocks.has(lock.id)) return null;
-    const puzzle = room.puzzles.find(p => p.id === lock.reveals);
-    if (puzzle && solvedPuzzles.has(puzzle.id)) return 'check';
-    return 'alert';
-  };
-
-  const lockIcon = lock =>
-    unlockedLocks.has(lock.id) ? 'LockOpen' : lock.icon;
+  const lockClass = lock => unlockedLocks.has(lock.id) ? 'lock-unlocked' : 'lock-locked';
 
   // ── active data ────────────────────────────────────────────────────────────
 
-  const activeObject  = examining ? room.objects.find(o => o.id === examining) : null;
-  const activeLock    = lockingId ? room.locks.find(l => l.id === lockingId)   : null;
-  const activePuzzle  = puzzleId  ? room.puzzles.find(p => p.id === puzzleId)  : null;
+  const activeObject = examining ? room.objects.find(o => o.id === examining) : null;
+  const activeLock   = lockingId ? room.locks.find(l => l.id === lockingId)   : null;
+  const activePuzzle = puzzleId  ? room.puzzles.find(p => p.id === puzzleId)  : null;
 
   return (
     <>
-      {/* ── top bar ────────────────────────────────────────────────────── */}
+      {/* ── top bar ─────────────────────────────────────────────────────── */}
       <div className="de-topbar">
         <div className="left">
           <span className="de-tag">
@@ -74,66 +66,83 @@ export default function Room({ room, state, dispatch }) {
           </span>
           <span className="de-room-name">{room.name}</span>
         </div>
-        <div className="de-progress">
-          해결한 코드 <b>{solvedCount}</b> / {totalPuzzles}
+        <div className="de-topbar-right">
+          <span className="de-clue-counter">
+            숨은 단서 <b>{discoveredCount}</b> / {totalObjects}
+          </span>
+          <div className="de-progress">
+            해결한 코드 <b>{solvedCount}</b> / {totalPuzzles}
+          </div>
         </div>
       </div>
 
-      {/* ── room scene ─────────────────────────────────────────────────── */}
+      {/* ── room scene ──────────────────────────────────────────────────── */}
       <div className="de-room">
-        <div className="de-floor" />
+        {/* stage: 16:9 좌표 기준 박스 — hotspot % 좌표가 여기 기준 */}
+        <div
+          className="de-stage"
+          style={{ backgroundImage: `url('/assets/rooms/room-${room.id}.jpg')` }}
+          onClick={handleRoomClick}
+        >
+          <div className="de-room-overlay" />
 
-        {/* intro overlay */}
-        {!introDone && (
-          <div className="de-intro-overlay">
-            <div className="de-intro-box">
-              <p>{room.intro}</p>
-              <button className="de-btn de-btn-primary" style={{ maxWidth: 240, margin: '0 auto' }} onClick={() => setIntroDone(true)}>
-                조사 시작 <ChevronRight size={18} />
-              </button>
+          {/* intro overlay */}
+          {!introDone && (
+            <div className="de-intro-overlay">
+              <div className="de-intro-box">
+                <p>{room.intro}</p>
+                <button
+                  className="de-btn de-btn-primary"
+                  style={{ maxWidth: 240, margin: '0 auto' }}
+                  onClick={e => { e.stopPropagation(); setIntroDone(true); }}
+                >
+                  조사 시작 <ChevronRight size={18} />
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* objects */}
-        {room.objects.map(obj => (
+          {/* locks — 항상 존재, glow로만 상태 표시 (사물보다 아래 z-index) */}
+          {room.locks.map(lock => (
+            <Hotspot
+              key={lock.id}
+              data={lock}
+              stateClass={lockClass(lock)}
+              onClick={() => openLock(lock)}
+            />
+          ))}
+
+          {/* keypad hotspot — 실제 이미지로 렌더링 */}
           <Hotspot
-            key={obj.id}
-            data={obj}
-            stateClass={objectClass(obj)}
-            badge={examined.has(obj.id) ? 'check' : null}
-            onClick={() => openObject(obj)}
+            data={GAME.keypadHotspot}
+            stateClass="pad-hotspot"
+            onClick={() => setPadOpen(true)}
           />
-        ))}
 
-        {/* locks */}
-        {room.locks.map(lock => (
-          <Hotspot
-            key={lock.id}
-            data={{ ...lock, icon: lockIcon(lock) }}
-            stateClass={lockClass(lock)}
-            badge={lockBadge(lock)}
-            onClick={() => openLock(lock)}
-          />
-        ))}
+          {/* objects — 발견 전 완전히 숨김, ambient glow만. 겹침 시 locks보다 우선 */}
+          {room.objects.map(obj => (
+            <ObjectHotspot
+              key={obj.id}
+              data={obj}
+              discovered={discovered.has(obj.id)}
+              examined={examined.has(obj.id)}
+              onClick={() => openObject(obj)}
+            />
+          ))}
 
-        {/* keypad */}
-        <div className="de-pad-anchor">
-          <div className="de-pad" onClick={() => setPadOpen(true)} role="button" tabIndex={0}>
-            <span className="pico"><KeyRound size={20} /></span>
-            <span className="pt">
-              <span className="t1">긴급 탈출 전자패드</span>
-              <span className="t2">{room.escapeDigits}자리 코드를 입력해 문을 연다</span>
-            </span>
-            <ChevronRight size={18} color="var(--cyan)" />
-          </div>
+          {/* ripple */}
+          {ripple && (
+            <div
+              key={ripple.key}
+              className="de-ripple"
+              style={{ left: ripple.x, top: ripple.y }}
+              onAnimationEnd={() => setRipple(null)}
+            />
+          )}
         </div>
       </div>
 
-      {/* ── clue note ──────────────────────────────────────────────────── */}
-      <ClueNote room={room} state={state} />
-
-      {/* ── modals ─────────────────────────────────────────────────────── */}
+      {/* ── modals ──────────────────────────────────────────────────────── */}
       {activeObject && (
         <ExamineModal
           object={activeObject}

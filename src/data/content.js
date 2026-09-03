@@ -30,7 +30,7 @@
  * @property {string} riddle                 // 추론 질문
  * @property {string[]} needsClues           // 풀려면 봐야 하는 GameObject ids (UX 가이드/검증)
  * @property {string[]} answers              // 허용 답안(정규화 비교)
- * @property {string[]} hints                // 단계형 힌트 3개
+ * @property {string[]} hints                // 단계형 힌트 2개
  * @property {string} reveals                // 열리면 공개되는 Puzzle id
  *
  * @typedef {Object} Puzzle  // 층2: 코드 문제
@@ -58,8 +58,21 @@
 export const GAME = {
   title: "개발자의 방탈출",
   subtitle: "Developer's Escape",
-  languages: ["python", "c", "cpp", "java"], // MVP는 python만 활성
+  languages: [
+    { id: "python", label: "Python", available: true },
+    { id: "c",      label: "C",      available: false },
+    { id: "cpp",    label: "C++",    available: false },
+    { id: "java",   label: "Java",   available: false },
+  ], // MVP는 python만 활성
   defaultLanguage: "python",
+  // 모든 방에 공통으로 등장하는 고정 UI 요소 — 방마다 반복 정의하지 않고 여기 한 곳에서 관리
+  keypadHotspot: {
+    id: "keypad",
+    label: "탈출 패드",
+    pos: { left: "3.55%", top: "32%" },
+    renderAs: "image",
+    image: "/assets/objects/keypad.png",
+  },
   premise:
     "검증 없이 AI를 맹신한 개발자. AI의 잘못된 정보가 모든 시스템에 버그를 심어 문이 잠겼다. " +
     "퇴근도 잠도 없다. 그런데 — 과거의 내가 '미래의 나를 위해 단서를 문제로 숨겨뒀다'는 " +
@@ -88,7 +101,7 @@ export const ROOMS = [
       {
         id: "obj_monitor",
         label: "메인 모니터",
-        pos: { left: "18%", top: "30%" },
+        pos: { left: "30%", top: "50%" },
         icon: "Monitor",
         examine:
           "마지막 커밋 메시지: \"fix: 끝 인덱스 빼먹었다 (off-by-one)\". " +
@@ -97,27 +110,27 @@ export const ROOMS = [
       {
         id: "obj_bookshelf",
         label: "책장",
-        pos: { left: "82%", top: "34%" },
+        pos: { left: "92%", top: "55%" },
         icon: "Library",
         examine:
           "「알고리즘」 책 사백 메모: \"인덱스는 0부터. 길이 n 배열의 마지막 인덱스는 n-1.\" " +
-          "그리고 'Queue' 책만 책갈피가 절대 변수 있다.",
+          "그리고 'Queue' 책만 책갈피가 찢어져 있다.",
       },
       {
         id: "obj_whiteboard",
         label: "화이트보드",
-        pos: { left: "46%", top: "20%" },
+        pos: { left: "52%", top: "30%" },
         icon: "Presentation",
         examine:
-          "한가득 적힌 메모: \"리스트 [10, 20, 30, 40]. 30은 몇 번 인덱스에있더라?\"",
+          "한가득 적힌 메모: \"리스트 [10, 20, 30, 40]. 30은 몇 번 인덱스에 있더라?\"",
       },
       {
         id: "obj_calendar",
         label: "벽 달력",
-        pos: { left: "30%", top: "62%" },
+        pos: { left: "10%", top: "22%" },
         icon: "CalendarDays",
         examine:
-          "한 날짜에 동그라미. 옆에 빨간 필기로: \"몫만 필요할 때 / 말고 // 를 써라. 자꾸 까먹지 말.\"",
+          "한 날짜에 동그라미. 옆에 빨간 필기로: \"몫만 필요할 때 / 말고 // 를 써라. 자꾸 까먹지 말라.\"",
       },
     ],
 
@@ -125,7 +138,7 @@ export const ROOMS = [
       {
         id: "lock_A",
         label: "잠긴 서랍",
-        pos: { left: "20%", top: "68%" },
+        pos: { left: "42%", top: "82%" },
         icon: "Lock",
         riddle:
           "길이 5짜리 배열의 '마지막 인덱스' 숫자를 입력하라. (모니터와 책장의 메모를 떠 올려라)",
@@ -133,15 +146,14 @@ export const ROOMS = [
         answers: ["4"],
         hints: [
           "인덱스는 0부터 센다.",
-          "길이 n 배열의 마지막 인덱스는 n-1.",
-          "길이가 5라면 마지막 인덱스는 5-1 = 4.",
+          "길이 n 배열의 마지막 인덱스는 n-1."
         ],
         reveals: "pz_offbyone",
       },
       {
         id: "lock_B",
         label: "서버 단말기 잠금",
-        pos: { left: "62%", top: "66%" },
+        pos: { left: "78%", top: "62%" },
         icon: "Lock",
         riddle:
           "달력 메모가 가리키는 '정수 나눗셈(몫)' 연산자를 그대로 입력하라.",
@@ -149,40 +161,37 @@ export const ROOMS = [
         answers: ["//"],
         hints: [
           "그냥 / 는 실수(2.0)를 만든다.",
-          "달력에 빨간 필기로 적힌 그 연산자다.",
-          "정수 나눗셈 연산자는 // 다.",
+          "달력에 빨간 필기로 적힌 그 연산자다."
         ],
         reveals: "pz_intdiv",
       },
       {
         id: "lock_C",
-        label: "파일 캐비닛",
-        pos: { left: "46%", top: "70%" },
-        icon: "Lock",
+        label: "숨겨진 노트",
+        pos: { left: "60%", top: "75%" },
+        icon: "FileText",
         riddle:
-          "리스트 [10, 20, 30, 40]에서 30의 인덱스 숫자를 입력하라. (화이트보드)",
+          "리스트 [10, 20, 30, 40]에서 30의 인덱스 숫자를 입력하라.",
         needsClues: ["obj_whiteboard", "obj_bookshelf"],
         answers: ["2"],
         hints: [
           "인덱스는 0부터: 10→0, 20→1 ...",
-          "10은 0번, 20은 1번 인덱스다.",
-          "30은 2번 인덱스.",
+          "10은 0번, 20은 1번 인덱스다."
         ],
         reveals: "pz_index",
       },
       {
         id: "lock_D",
         label: "사물 금고",
-        pos: { left: "82%", top: "66%" },
+        pos: { left: "78%", top: "30%" },
         icon: "Lock",
         riddle:
-          "내가 가장 자주 디버깅하는 자료구조 'Queue'의 글자 수를 입력하라. (책장)",
+          "내가 가장 자주 디버깅하는 자료구조 'Queue'의 글자 수를 입력하라.",
         needsClues: ["obj_bookshelf"],
         answers: ["5"],
         hints: [
           "책장에서 책갈피가 꽂힌 그 책 이름이다.",
-          "Q-u-e-u-e, 한 글자씩 세어봐.",
-          "Queue는 5글자.",
+          "Q-u-e-u-e, 한 글자씩 세어봐."
         ],
         reveals: "pz_method",
       },
@@ -197,13 +206,12 @@ export const ROOMS = [
           "배열 전체의 합이 19여야 하는데 14가 나온다. 틀린 줄을 찾아 올바른 코드로 고쳐 입력하라.",
         code: {
           python:
-            "def total(arr):\n    s = 0\n    for i in range(len(arr) - 1):   # 이 줄이 의심된다\n        s += arr[i]\n    return s\n\nprint(total([4, 2, 7, 1, 5]))",
+            "def total(arr):\n    s = 0\n    for i in range(len(arr) - 1):   \n        s += arr[i]\n    return s\n\nprint(total([4, 2, 7, 1, 5]))",
         },
-        answers: { python: ["range(len(arr))"] },
+        answers: { python: ["for i in range(len(arr))"] },
         hints: [
           "range(len(arr) - 1)은 마지막 원소를 빼먹는다.",
-          "마지막 인덱스까지 돌려면 range가 len(arr)까지 가야 한다.",
-          "고칠 줄: for i in range(len(arr)): — 빈칸에 range(len(arr)) 입력.",
+          "마지막 인덱스까지 돌려면 range가 len(arr)까지 가야 한다."
         ],
         reward: { position: 1, digit: "7" },
       },
@@ -220,7 +228,6 @@ export const ROOMS = [
         hints: [
           "/ 를 쓰면 2.0이 나온다.",
           "몫만 구하는 연산자가 따로 있다.",
-          "정수 나눗셈 연산자 // 를 입력.",
         ],
         reward: { position: 2, digit: "3" },
       },
@@ -236,7 +243,6 @@ export const ROOMS = [
         hints: [
           "nums[2]는 3번째 원소(30), nums[0]은 첫 원소(10).",
           "30 - 10 을 계산하면 된다.",
-          "정답은 20.",
         ],
         reward: { position: 3, digit: "1" },
       },
@@ -248,7 +254,7 @@ export const ROOMS = [
           "이름을 대문자로 바꿔 인사해야 하는데 변환이 안 된다. 틀린 부분을 고쳐 입력하라.",
         code: {
           python:
-            'name = "neo"\ngreeting = "HELLO, " + name.upper   # 이 줄이 의심된다\nprint(greeting)',
+            'name = "neo"\ngreeting = "HELLO, " + name.upper   \nprint(greeting)',
         },
         answers: { python: ["name.upper()", '"HELLO, " + name.upper()'] },
         hints: [
