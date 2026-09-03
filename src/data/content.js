@@ -69,7 +69,9 @@ export const GAME = {
   keypadHotspot: {
     id: "keypad",
     label: "탈출 패드",
-    pos: { left: "5%", top: "58%" },
+    pos: { left: "3.55%", top: "32%" },
+    // 900px 이하(모바일 가로)에서 벽 원목 기둥에 맞춘 left 오버라이드. top은 breakpoint 무관하게 고정.
+    posMobile: { left: "5%" },
     renderAs: "image",
     image: "/assets/objects/keypad.png",
   },

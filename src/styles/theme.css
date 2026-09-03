@@ -260,10 +260,17 @@ body { background: #0c0f14; }
 .de-hotspot.obj-hidden { cursor: zoom-in; }
 
 /* ── keypad: glow 대신 실제 이미지(투명 PNG)로 렌더링 ──── */
+/* left는 인라인 대신 여기서만 결정 — 데스크톱/모바일 값 둘 다 content.js에서 온 CSS 변수 */
 .de-hotspot.de-hotspot-image {
-  /* stage 폭 기준 상대 크기 — 큰 화면에선 커지고 작은 화면에선 작아짐 */
-  width: clamp(55px, 5%, 120px); height: auto;
+  left: var(--keypad-left);
+  width: 130px; height: auto; /* 데스크톱 원래 고정 크기 */
   z-index: 2;
+}
+@media (max-width: 900px) {
+  .de-hotspot.de-hotspot-image {
+    left: var(--keypad-left-mobile);
+    width: clamp(55px, 5%, 120px);
+  }
 }
 .de-hotspot-image .keypad-image {
   display: block; width: 100%; height: auto;
