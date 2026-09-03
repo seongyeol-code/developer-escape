@@ -1,13 +1,6 @@
 import { AlertTriangle, ChevronRight, Lock } from 'lucide-react';
 import { GAME } from '../data/content.js';
 
-const LANGUAGES = [
-  { id: 'python', label: 'Python', available: true },
-  { id: 'c',      label: 'C',      available: false },
-  { id: 'cpp',    label: 'C++',    available: false },
-  { id: 'java',   label: 'Java',   available: false },
-];
-
 export default function StartScreen({ language, dispatch }) {
   return (
     <div className="de-start">
@@ -30,7 +23,7 @@ export default function StartScreen({ language, dispatch }) {
       <div className="de-langwrap">
         <div className="de-langhead">주력 언어 선택</div>
         <div className="de-langs">
-          {LANGUAGES.map(l => (
+          {GAME.languages.map(l => (
             <div
               key={l.id}
               className={`de-lang${language === l.id ? ' sel' : ''}${l.available ? '' : ' off'}`}

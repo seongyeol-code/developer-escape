@@ -19,6 +19,7 @@ export default function PuzzleModal({ puzzle, language, solved, hintLevel, dispa
   const [feedback, setFeedback] = useState(null);
 
   const isSolved = solved.has(puzzle.id);
+  const hints = puzzle.hints || [];
   const currentHints = hintLevel[puzzle.id] || 0;
 
   const submit = () => {
@@ -76,7 +77,7 @@ export default function PuzzleModal({ puzzle, language, solved, hintLevel, dispa
 
           {currentHints > 0 && (
             <div className="de-hintbox">
-              {puzzle.hints.slice(0, currentHints).map((h, i) => (
+              {hints.slice(0, currentHints).map((h, i) => (
                 <div className="de-hint" key={i}>
                   <Lightbulb size={15} style={{ flexShrink: 0, marginTop: 1 }} />
                   <span><b>힌트 {i + 1}.</b> {h}</span>
@@ -87,13 +88,13 @@ export default function PuzzleModal({ puzzle, language, solved, hintLevel, dispa
         </div>
 
         <div className="de-actions">
-          {!isSolved && currentHints < 3 && (
+          {!isSolved && currentHints < hints.length && (
             <button
               className="de-btn de-btn-ghost"
-              onClick={() => dispatch({ type: 'SHOW_HINT', id: puzzle.id })}
+              onClick={() => dispatch({ type: 'SHOW_HINT', id: puzzle.id, max: hints.length })}
             >
               <Lightbulb size={15} />
-              힌트 ({currentHints}/3)
+              힌트 ({currentHints}/{hints.length})
             </button>
           )}
           <span className="grow" />

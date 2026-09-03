@@ -14,6 +14,7 @@ export default function LockModal({ lock, room, examined, hintLevel, dispatch, o
     return obj ? obj.label : id;
   });
 
+  const hints = lock.hints || [];
   const currentHints = hintLevel[lock.id] || 0;
 
   const submit = () => {
@@ -76,7 +77,7 @@ export default function LockModal({ lock, room, examined, hintLevel, dispatch, o
           {/* 힌트는 자물쇠가 열리기 전에만 표시 */}
           {!isOpened && currentHints > 0 && (
             <div className="de-hintbox">
-              {lock.hints.slice(0, currentHints).map((h, i) => (
+              {hints.slice(0, currentHints).map((h, i) => (
                 <div className="de-hint" key={i}>
                   <Lightbulb size={15} style={{ flexShrink: 0, marginTop: 1 }} />
                   <span><b>힌트 {i + 1}.</b> {h}</span>
@@ -88,13 +89,13 @@ export default function LockModal({ lock, room, examined, hintLevel, dispatch, o
 
         <div className="de-actions">
           {/* 자물쇠가 열리기 전이고 힌트가 남아 있을 때만 힌트 버튼 표시 */}
-          {!isOpened && currentHints < 3 && (
+          {!isOpened && currentHints < hints.length && (
             <button
               className="de-btn de-btn-ghost"
-              onClick={() => dispatch({ type: 'SHOW_HINT', id: lock.id })}
+              onClick={() => dispatch({ type: 'SHOW_HINT', id: lock.id, max: hints.length })}
             >
               <Lightbulb size={15} />
-              힌트 ({currentHints}/3)
+              힌트 ({currentHints}/{hints.length})
             </button>
           )}
           <span className="grow" />
