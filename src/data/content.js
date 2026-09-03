@@ -69,7 +69,7 @@ export const GAME = {
   keypadHotspot: {
     id: "keypad",
     label: "탈출 패드",
-    pos: { left: "3.55%", top: "32%" },
+    pos: { left: "5%", top: "58%" },
     renderAs: "image",
     image: "/assets/objects/keypad.png",
   },

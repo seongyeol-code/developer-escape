@@ -261,7 +261,8 @@ body { background: #0c0f14; }
 
 /* ── keypad: glow 대신 실제 이미지(투명 PNG)로 렌더링 ──── */
 .de-hotspot.de-hotspot-image {
-  width: 130px; height: auto;
+  /* stage 폭 기준 상대 크기 — 큰 화면에선 커지고 작은 화면에선 작아짐 */
+  width: clamp(55px, 5%, 120px); height: auto;
   z-index: 2;
 }
 .de-hotspot-image .keypad-image {
