@@ -109,6 +109,9 @@ body { background: #0c0f14; }
   display: flex; align-items: center; justify-content: center; gap: 4px;
   font-size: 10px; letter-spacing: .06em; color: var(--muted); margin-top: 5px; font-weight: 500;
 }
+.de-device-hint {
+  margin-top: 18px; text-align: center; font-size: 12px; color: var(--muted);
+}
 
 /* ── top bar ────────────────────────────────────────── */
 .de-topbar {
@@ -481,7 +484,31 @@ body { background: #0c0f14; }
   .de-langs { grid-template-columns: repeat(2,1fr); }
   .de-hotspot      { width: 116px; height: 116px; }
   .de-hotspot .glow { width: 36px; height: 36px; }
-  .de-hotspot.de-hotspot-image { width: 100px; height: auto; }
+}
+
+/* ── 세로 방향 안내 (모바일 최소 대응) ───────────────── */
+/* 세로 화면 전체 대응은 스코프 밖 — 터치 기기가 세로일 때만 회전 안내 오버레이 */
+.de-orientation-guard {
+  display: none;
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--bg);
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: 32px; text-align: center;
+  color: var(--ink);
+}
+.de-orientation-guard svg {
+  color: var(--cyan);
+  animation: og-rotate 2.4s ease-in-out infinite;
+}
+@keyframes og-rotate {
+  0%, 100% { transform: rotate(0deg); }
+  50%       { transform: rotate(-90deg); }
+}
+.og-title { font-size: 17px; font-weight: 600; line-height: 1.5; max-width: 320px; }
+.og-sub   { font-size: 14px; color: var(--muted); }
+
+@media (orientation: portrait) and (hover: none) {
+  .de-orientation-guard { display: flex; }
 }
 
 @media (prefers-reduced-motion: reduce) {

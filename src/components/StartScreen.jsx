@@ -46,6 +46,8 @@ export default function StartScreen({ language, dispatch }) {
       >
         탈출 시작 <ChevronRight size={18} />
       </button>
+
+      <p className="de-device-hint">PC 또는 태블릿 가로 화면에서 최적의 경험을 제공합니다</p>
     </div>
   );
 }

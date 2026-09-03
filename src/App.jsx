@@ -4,6 +4,7 @@ import { ROOMS, escapeCodeOf } from './data/content.js';
 import { gameReducer, makeInitialState } from './state/gameReducer.js';
 import StartScreen from './components/StartScreen.jsx';
 import Room from './components/Room.jsx';
+import OrientationGuard from './components/OrientationGuard.jsx';
 
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, null, makeInitialState);
@@ -26,6 +27,8 @@ export default function App() {
       {state.screen === 'win' && (
         <WinScreen clearedRooms={state.roomCleared} dispatch={dispatch} />
       )}
+
+      <OrientationGuard />
     </div>
   );
 }
