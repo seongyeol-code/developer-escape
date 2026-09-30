@@ -17,6 +17,12 @@ body { background: #0c0f14; }
   --alert: #ff5a4d;
   --alert-dim: #6e2b27;
   --amber: #ffb454;
+  /* 방 배경 원본 해상도. hotspot의 left/top(%)과 hit 크기는 전부 이 이미지 좌표계 기준이다.
+     배경을 새로 만들면 같은 해상도(1376x768)로 맞출 것 — scripts/check-content.mjs가 검사한다. */
+  --img-w: 1376;
+  --img-h: 768;
+  /* 창이 이보다 넓을 때만 좌우 필러박스. 그 이하에선 화면을 채우고 위아래를 최대 7.3%씩만 자른다. */
+  --stage-max-ratio: 2.1;
   font-family: 'Space Grotesk', system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -147,17 +153,30 @@ body { background: #0c0f14; }
   flex: 1; min-height: 0;
   display: flex; align-items: center; justify-content: center;
   background: #0a0d12; overflow: hidden;
+  container-type: size; /* stage 크기를 방 영역(cqw/cqh) 기준으로 계산 */
 }
 
-/* stage: 16:9 좌표 기준 → hotspot left/top(%)이 이 박스 기준 */
+/* stage: 화면에 '보이는 창'.
+   - 창이 이미지보다 좁으면(4:3 태블릿 등) 폭에 맞추고 위아래 레터박스 → 좌우 잘림 0
+   - 창이 이미지보다 넓으면 높이를 채우고, --stage-max-ratio까지만 넓어짐 (그 이상은 필러박스) */
 .de-stage {
   position: relative;
-  aspect-ratio: 16 / 9;
-  width: 100%; max-height: 100%;
+  width: min(100cqw, 100cqh * var(--stage-max-ratio));
+  height: min(100cqh, 100cqw * var(--img-h) / var(--img-w));
   overflow: hidden;
   background-color: #1a1a1a; /* 배경 이미지 없을 때 폴백 — 순검정이면 hotspot이 안 보여서 살짝 밝게 */
-  background-size: cover;
-  background-position: center;
+  container-type: size;
+}
+
+/* plane: 배경 이미지와 1:1인 좌표 평면. stage를 cover로 덮고 넘치는 부분만 잘린다.
+   hotspot은 전부 여기 안에 있으므로 left/top(%)이 어떤 창 크기에서도 배경의 같은 지점을 가리킨다. */
+.de-plane {
+  position: absolute; left: 50%; top: 50%;
+  width: max(100cqw, 100cqh * var(--img-w) / var(--img-h));
+  aspect-ratio: var(--img-w) / var(--img-h);
+  transform: translate(-50%, -50%);
+  background-size: 100% 100%; /* plane 비율 = 이미지 비율이라 왜곡 없음 */
+  container-type: inline-size; /* hotspot hit 크기를 plane 폭 비례로 계산 */
 }
 .de-stage::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; z-index: 5;
@@ -169,7 +188,7 @@ body { background: #0c0f14; }
   50%       { opacity: .85; }
 }
 .de-room-overlay {
-  position: absolute; inset: 0; pointer-events: none;
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
   background: linear-gradient(180deg, rgba(4,6,9,.22) 0%, rgba(4,6,9,.55) 100%);
 }
 

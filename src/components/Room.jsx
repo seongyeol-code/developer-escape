@@ -95,12 +95,8 @@ export default function Room({ room, state, dispatch }) {
 
       {/* ── room scene ──────────────────────────────────────────────────── */}
       <div className="de-room">
-        {/* stage: 16:9 좌표 기준 박스 — hotspot % 좌표가 여기 기준 */}
-        <div
-          className="de-stage"
-          style={{ backgroundImage: `url('/assets/rooms/room-${room.id}.jpg')` }}
-          onClick={handleRoomClick}
-        >
+        {/* stage: 화면에 보이는 창. plane: 배경 이미지와 1:1인 좌표 평면 — hotspot % 좌표는 plane 기준 */}
+        <div className="de-stage" onClick={handleRoomClick}>
           <div className="de-room-overlay" />
 
           {/* intro overlay */}
@@ -119,33 +115,38 @@ export default function Room({ room, state, dispatch }) {
             </div>
           )}
 
-          {/* locks — hasLocks:false인 방(Room2형)은 자물쇠 층 자체가 없어 순회하지 않음 */}
-          {room.hasLocks !== false && room.locks.map(lock => (
+          <div
+            className="de-plane"
+            style={{ backgroundImage: `url('/assets/rooms/room-${room.id}.jpg')` }}
+          >
+            {/* locks — hasLocks:false인 방(Room2형)은 자물쇠 층 자체가 없어 순회하지 않음 */}
+            {room.hasLocks !== false && room.locks.map(lock => (
+              <Hotspot
+                key={lock.id}
+                data={lock}
+                stateClass={lockClass(lock)}
+                onClick={() => openLock(lock)}
+              />
+            ))}
+
+            {/* keypad hotspot — 실제 이미지로 렌더링 */}
             <Hotspot
-              key={lock.id}
-              data={lock}
-              stateClass={lockClass(lock)}
-              onClick={() => openLock(lock)}
+              data={keypadHotspotFor(room.id)}
+              stateClass="pad-hotspot"
+              onClick={() => setPadOpen(true)}
             />
-          ))}
 
-          {/* keypad hotspot — 실제 이미지로 렌더링 */}
-          <Hotspot
-            data={keypadHotspotFor(room.id)}
-            stateClass="pad-hotspot"
-            onClick={() => setPadOpen(true)}
-          />
-
-          {/* objects — 발견 전 완전히 숨김, ambient glow만. 겹침 시 locks보다 우선 */}
-          {room.objects.map(obj => (
-            <ObjectHotspot
-              key={obj.id}
-              data={obj}
-              discovered={discovered.has(obj.id)}
-              examined={examined.has(obj.id)}
-              onClick={() => openObject(obj)}
-            />
-          ))}
+            {/* objects — 발견 전 완전히 숨김, ambient glow만. 겹침 시 locks보다 우선 */}
+            {room.objects.map(obj => (
+              <ObjectHotspot
+                key={obj.id}
+                data={obj}
+                discovered={discovered.has(obj.id)}
+                examined={examined.has(obj.id)}
+                onClick={() => openObject(obj)}
+              />
+            ))}
+          </div>
 
           {/* ripple */}
           {ripple && (
