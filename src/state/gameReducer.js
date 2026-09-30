@@ -2,6 +2,10 @@ import { ROOMS, GAME } from '../data/content.js';
 
 const firstRoom = () => [...ROOMS].sort((a, b) => a.order - b.order)[0];
 
+// 탈출 코드 연속 실패 잠금 상태 (room.escape.lockout이 있는 방만 사용).
+// 모달을 닫았다 다시 열어도 잠금이 풀리지 않도록 컴포넌트가 아니라 여기 둔다.
+const initialEscapeGuard = () => ({ failures: 0, lockLevel: 0, lockedUntil: 0 });
+
 export function makeInitialState() {
   return {
     screen: 'start',
@@ -14,6 +18,7 @@ export function makeInitialState() {
     solvedPuzzles: new Set(),
     hintLevel: {},
     roomCleared: new Set(),
+    escapeGuard: initialEscapeGuard(),
   };
 }
 
@@ -60,6 +65,22 @@ export function gameReducer(state, action) {
         },
       };
 
+    // action: { now: number(ms), lockout: { maxFailures, seconds[] } }
+    // now를 액션으로 받아 reducer를 순수하게 유지한다.
+    case 'ESCAPE_FAIL': {
+      const { maxFailures, seconds } = action.lockout;
+      const g = state.escapeGuard;
+      const failures = g.failures + 1;
+      if (failures < maxFailures) {
+        return { ...state, escapeGuard: { ...g, failures } };
+      }
+      const secs = seconds[Math.min(g.lockLevel, seconds.length - 1)];
+      return {
+        ...state,
+        escapeGuard: { failures: 0, lockLevel: g.lockLevel + 1, lockedUntil: action.now + secs * 1000 },
+      };
+    }
+
     case 'ENTER_PAD': {
       const room = ROOMS.find(r => r.id === state.currentRoomId);
       const nextRoom = ROOMS
@@ -79,6 +100,7 @@ export function gameReducer(state, action) {
         revealedPuzzles: new Set(),
         solvedPuzzles: new Set(),
         hintLevel: {},
+        escapeGuard: initialEscapeGuard(),
       };
     }
 

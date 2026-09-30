@@ -193,6 +193,7 @@ export default function Room({ room, state, dispatch }) {
           room={room}
           escape={escape}
           solvedPuzzles={solvedPuzzles}
+          escapeGuard={state.escapeGuard}
           dispatch={dispatch}
           onClose={() => setPadOpen(false)}
         />

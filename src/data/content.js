@@ -68,6 +68,9 @@
  * @property {"keypad"|"console"} [kind]     // GAME.escapeKinds의 키
  * @property {{left:string, top:string}} [pos]
  * @property {{left:string}} [posMobile]     // 900px 이하 전용. 생략 시 pos
+ * @property {boolean} [requiresAllSolved]   // true면 방의 퍼즐을 다 풀어야 코드 입력을 받는다
+ * @property {{maxFailures:number, seconds:number[]}} [lockout] // 연속 실패 maxFailures회마다 잠금.
+ *                                           // n번째 잠금 = seconds[n] (마지막 값에서 고정)
  */
 
 export const GAME = {
@@ -319,6 +322,10 @@ export const ROOMS = [
     escape: {
       kind: "console",
       pos: { left: "78%", top: "60%" }, // 오른쪽 뒷벽 앰버등 아래 벽면 (기존 키패드 자리 그대로)
+      // 숫자 5개가 전부 다르면 순서 조합은 5! = 120개뿐 → 무제한 입력이면 순서 추론을 건너뛰고
+      // 대입으로 뚫린다. 모듈을 다 복구해야 입력을 받고, 연속 실패 시 점점 길게 잠근다.
+      requiresAllSolved: true,
+      lockout: { maxFailures: 3, seconds: [15, 30, 60] },
     },
     intro:
       "쿨링팬이 멈춘 서버실. 여긴 자물쇠가 없다. 각 시스템에서 돌아가던 프로그램들이 멈춰 있고, " +
@@ -684,6 +691,8 @@ export function escapeHotspotFor(room) {
     image: def.image,
     pos: esc.pos ?? def.defaultPos,
     posMobile: esc.pos ? (esc.posMobile ?? esc.pos) : (def.defaultPosMobile ?? def.defaultPos),
+    requiresAllSolved: esc.requiresAllSolved === true,
+    lockout: esc.lockout ?? null,
   };
 }
 

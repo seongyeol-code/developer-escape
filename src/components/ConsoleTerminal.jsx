@@ -4,9 +4,11 @@ import { escapeCodeOf } from '../data/content.js';
 
 /**
  * 관리자 콘솔 탈출 모달 (room.escape.kind === 'console').
+ * - requiresAllSolved: 방의 모듈(퍼즐)을 전부 복구해야 코드 입력을 받는다.
+ * - lockout: 연속 실패 시 콘솔 잠금. 잠금 상태는 reducer(escapeGuard)에 있어 모달을 닫아도 유지된다.
  * - 복구한 모듈은 '푼 순서'로 나열한다. 정답 자리 순서로 나열하면 메타퍼즐 답을 흘린다.
  */
-export default function ConsoleTerminal({ room, escape, solvedPuzzles, dispatch, onClose }) {
+export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGuard, dispatch, onClose }) {
   const code = escapeCodeOf(room);
   const len = code.length;
   const total = room.puzzles.length;
@@ -15,24 +17,38 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, dispatch,
   const recovered = [...solvedPuzzles]
     .map(id => room.puzzles.find(p => p.id === id))
     .filter(Boolean);
+  const gated = escape.requiresAllSolved && recovered.length < total;
 
   const [value, setValue] = useState('');
   const [log, setLog] = useState([]);      // 이번에 연 동안의 인증 시도 기록
   const [phase, setPhase] = useState('idle'); // idle | ok
+  const [now, setNow] = useState(() => Date.now());
   const inputRef = useRef(null);
   const bodyRef = useRef(null);
   const timeouts = useRef([]);
 
+  const lockedMs = Math.max(0, escapeGuard.lockedUntil - now);
+  const locked = lockedMs > 0;
+  const maxFailures = escape.lockout?.maxFailures;
+
+  // 잠금 카운트다운
   useEffect(() => {
-    if (phase === 'idle') inputRef.current?.focus({ preventScroll: true });
-  }, [phase]);
+    if (!locked) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [locked]);
+
+  // 잠금이 풀리면 입력칸으로 포커스 복귀
+  useEffect(() => {
+    if (!locked && !gated && phase === 'idle') inputRef.current?.focus({ preventScroll: true });
+  }, [locked, gated, phase]);
 
   useEffect(() => () => timeouts.current.forEach(clearTimeout), []);
 
   // 새 로그가 생기면 맨 아래로
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight });
-  }, [log]);
+  }, [log, locked]);
 
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose(); };
@@ -41,7 +57,7 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, dispatch,
   }, [onClose]);
 
   const submit = () => {
-    if (phase !== 'idle' || value.length !== len) return;
+    if (gated || locked || phase !== 'idle' || value.length !== len) return;
     const attempt = value;
     setValue('');
     if (attempt === code) {
@@ -50,7 +66,20 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, dispatch,
       timeouts.current.push(setTimeout(() => dispatch({ type: 'ENTER_PAD' }), 1100));
       return;
     }
-    setLog(l => [...l, { kind: 'in', text: attempt }, { kind: 'err', text: '✗ 인증 실패' }]);
+    const lines = [{ kind: 'in', text: attempt }];
+    if (escape.lockout) {
+      const failuresAfter = escapeGuard.failures + 1;
+      if (failuresAfter >= maxFailures) {
+        lines.push({ kind: 'err', text: `✗ 인증 실패 (${maxFailures}/${maxFailures}) — 연속 실패로 콘솔을 잠근다.` });
+      } else {
+        lines.push({ kind: 'err', text: `✗ 인증 실패 (${failuresAfter}/${maxFailures})` });
+      }
+      dispatch({ type: 'ESCAPE_FAIL', now: Date.now(), lockout: escape.lockout });
+      setNow(Date.now());
+    } else {
+      lines.push({ kind: 'err', text: '✗ 인증 실패' });
+    }
+    setLog(l => [...l, ...lines]);
   };
 
   const onChange = e => setValue(e.target.value.replace(/\D/g, '').slice(0, len));
@@ -83,33 +112,48 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, dispatch,
             </p>
           ))}
 
-          {log.map((l, i) => (
-            <p key={i} className={`ct-line ct-${l.kind}`}>
-              {l.kind === 'in' ? `override> ${l.text.split('').join(' ')}` : `[auth] ${l.text}`}
+          {gated ? (
+            <p className="ct-line ct-warn">
+              [auth] 복구되지 않은 모듈이 {total - recovered.length}개 남았다. 전부 복구해야 오버라이드할 수 있다.
             </p>
-          ))}
+          ) : (
+            <>
+              {log.map((l, i) => (
+                <p key={i} className={`ct-line ct-${l.kind}`}>
+                  {l.kind === 'in' ? `override> ${l.text.split('').join(' ')}` : `[auth] ${l.text}`}
+                </p>
+              ))}
 
-          {phase === 'idle' && (
-            <label className="ct-line ct-prompt">
-              <span>override&gt; </span>
-              <span className="ct-slots" aria-hidden="true">{slots}</span>
-              <span className="ct-cursor" aria-hidden="true" />
-              <input
-                ref={inputRef}
-                className="ct-input"
-                value={value}
-                onChange={onChange}
-                onKeyDown={e => e.key === 'Enter' && submit()}
-                inputMode="numeric"
-                autoComplete="off"
-                aria-label={`오버라이드 코드 ${len}자리`}
-              />
-            </label>
+              {locked ? (
+                <p className="ct-line ct-warn">
+                  [lock] 콘솔 잠김 — {Math.ceil(lockedMs / 1000)}초 후 재시도
+                </p>
+              ) : phase === 'idle' && (
+                <label className="ct-line ct-prompt">
+                  <span>override&gt; </span>
+                  <span className="ct-slots" aria-hidden="true">{slots}</span>
+                  <span className="ct-cursor" aria-hidden="true" />
+                  <input
+                    ref={inputRef}
+                    className="ct-input"
+                    value={value}
+                    onChange={onChange}
+                    onKeyDown={e => e.key === 'Enter' && submit()}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    aria-label={`오버라이드 코드 ${len}자리`}
+                  />
+                </label>
+              )}
+            </>
           )}
         </div>
 
-        {phase === 'idle' && (
+        {!gated && !locked && phase === 'idle' && (
           <div className="ct-foot">
+            {escape.lockout && escapeGuard.failures > 0 && (
+              <span className="ct-remaining">남은 시도 {maxFailures - escapeGuard.failures}회</span>
+            )}
             <span className="grow" />
             <button className="ct-btn" onClick={submit} disabled={value.length !== len}>인증 ↵</button>
           </div>
