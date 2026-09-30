@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { X, Check, AlertTriangle, Lightbulb, FileCode } from 'lucide-react';
 import { isCorrect } from '../data/content.js';
 import CodeBlock from './CodeBlock.jsx';
@@ -8,15 +8,26 @@ const TYPE_LABELS = {
   blank:  '빈칸 채우기',
   bugfix: '버그 수정',
 };
+// 무엇을 입력하는지는 type이 아니라 answerFormat이 결정한다.
+// (Room 2의 bugfix/blank는 고친 뒤의 '출력값'을 묻는다 — type만 보면 '코드 입력'으로 오안내됨)
 const PLACEHOLDERS = {
-  output: '출력값 입력…',
-  blank:  '빈칸에 들어갈 코드…',
-  bugfix: '올바른 코드로 고쳐서 입력…',
+  'output:output': '출력값 입력…',
+  'blank:code':    '빈칸에 들어갈 코드…',
+  'blank:output':  '빈칸을 채운 뒤의 출력값 입력…',
+  'bugfix:code':   '올바른 코드로 고쳐서 입력…',
+  'bugfix:output': '고친 코드의 출력값 입력…',
 };
+const DEFAULT_FORMAT = { output: 'output', blank: 'code', bugfix: 'code' };
 
-export default function PuzzleModal({ puzzle, room, language, solved, hintLevel, dispatch, onClose }) {
+export default function PuzzleModal({ puzzle, room, scene, language, solved, hintLevel, dispatch, onClose }) {
+  const format = puzzle.answerFormat ?? DEFAULT_FORMAT[puzzle.type];
   const [input, setInput] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const inputRef = useRef(null);
+
+  // autoFocus는 입력칸이 보이도록 모달 본문을 맨 아래로 스크롤해 버린다.
+  // 코드가 길면 파일명·첫 줄 주석(순서 단서)·프롬프트가 화면 밖으로 밀리므로 스크롤 없이 포커스만.
+  useEffect(() => { inputRef.current?.focus({ preventScroll: true }); }, []);
 
   const isSolved = solved.has(puzzle.id);
   const hints = puzzle.hints || [];
@@ -47,6 +58,7 @@ export default function PuzzleModal({ puzzle, room, language, solved, hintLevel,
         </div>
 
         <div className="de-mbody">
+          {scene && <p className="de-scene">{scene}</p>}
           <p className="de-prompt">{puzzle.prompt}</p>
           {puzzle.fileName && (
             <div className="de-filetab de-mono">
@@ -65,11 +77,11 @@ export default function PuzzleModal({ puzzle, room, language, solved, hintLevel,
             <>
               <input
                 className="de-input de-mono"
-                placeholder={PLACEHOLDERS[puzzle.type]}
+                placeholder={PLACEHOLDERS[`${puzzle.type}:${format}`]}
                 value={input}
                 onChange={e => { setInput(e.target.value); setFeedback(null); }}
                 onKeyDown={e => e.key === 'Enter' && submit()}
-                autoFocus
+                ref={inputRef}
               />
               {feedback && (
                 <div className={`de-feedback ${feedback.type}`}>

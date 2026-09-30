@@ -62,6 +62,8 @@ export default function Room({ room, state, dispatch }) {
   const activeObject = examining ? room.objects.find(o => o.id === examining) : null;
   const activeLock   = lockingId ? room.locks.find(l => l.id === lockingId)   : null;
   const activePuzzle = puzzleId  ? room.puzzles.find(p => p.id === puzzleId)  : null;
+  // 사물=퍼즐 방에서는 그 사물의 조사 텍스트를 퍼즐 모달 상단에 장면 묘사로 보여준다
+  const puzzleScene  = puzzleId  ? room.objects.find(o => o.directPuzzleId === puzzleId)?.examine : null;
 
   return (
     <>
@@ -174,6 +176,7 @@ export default function Room({ room, state, dispatch }) {
         <PuzzleModal
           puzzle={activePuzzle}
           room={room}
+          scene={puzzleScene}
           language={language}
           solved={solvedPuzzles}
           hintLevel={hintLevel}

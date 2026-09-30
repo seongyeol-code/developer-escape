@@ -44,6 +44,8 @@
  * @property {Object<string,string[]>} answers // 언어별 허용 답안
  * @property {string[]} hints
  * @property {{position:number, digit:string}} reward // 전자패드 자리(1~)와 숫자
+ * @property {"code"|"output"} [answerFormat] // 입력할 답의 형태. 생략 시 output→"output", blank/bugfix→"code".
+ *                                           // Room2처럼 고친 뒤 출력값을 묻는 bugfix/blank는 "output".
  * @property {string} [fileName]             // 파일명 스타일 이름(예: "init_config.py").
  *                                           // Room2형에서 '만든 순서'를 추론하게 하는 단서.
  *
@@ -429,8 +431,9 @@ export const ROOMS = [
         fileName: "load_users.py",
         label: "페이지 수집",
         type: "bugfix",
+        answerFormat: "output",
         prompt:
-          "유저를 페이지 단위로 모아 총 인원을 세야 하는데, 실행하면 영원히 끝나지 않는다. 어디가 잘못됐는지 찾아 머릿속으로 고친 뒤, 고친 코드가 출력할 숫자를 입력하라.",
+          "유저를 페이지 단위로 모아 총 인원을 세야 하는데, 실행하면 끝없이 자기 자신만 부르다가 RecursionError 로 죽는다. 어디가 잘못됐는지 찾아 머릿속으로 고친 뒤, 고친 코드가 출력할 숫자를 입력하라.",
         code: {
           python:
             "# module 2: init_config 다음에 만들었다. 유저를 페이지 단위로 끌어온다.\n" +
@@ -525,6 +528,7 @@ export const ROOMS = [
         fileName: "cleanup_cache.py",
         label: "캐시 정리",
         type: "blank",
+        answerFormat: "output",
         prompt:
           "빈칸을 채우면 정상 동작한다. 빈칸을 채웠을 때 이 코드가 출력할 숫자를 입력하라.",
         code: {
@@ -568,6 +572,7 @@ export const ROOMS = [
         fileName: "dispatch_queue.py",
         label: "큐 디스패치",
         type: "bugfix",
+        answerFormat: "output",
         prompt:
           "우선순위가 높은 작업부터 처리해야 하는데 정렬이 반대로 되어 있다. 머릿속으로 고친 뒤, 고친 코드가 출력할 숫자를 입력하라.",
         code: {

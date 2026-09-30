@@ -391,6 +391,11 @@ body { background: #0c0f14; }
 .de-x:hover { color: var(--ink); background: var(--panel-2); }
 .de-mbody { padding: 18px; overflow-y: auto; }
 .de-prompt { color: #cdd6e0; line-height: 1.6; margin-bottom: 14px; font-size: 14px; }
+/* 사물 조사 묘사 — 프롬프트보다 한 톤 낮게, 나레이션처럼 */
+.de-scene {
+  color: var(--muted); font-size: 13px; line-height: 1.6; font-style: italic;
+  margin-bottom: 10px; padding-left: 10px; border-left: 2px solid var(--line);
+}
 
 /* clue warning */
 .de-clue-warn {
@@ -415,7 +420,8 @@ body { background: #0c0f14; }
 /* code block */
 .de-code {
   background: #0a0e13; border: 1px solid var(--line); border-radius: 11px;
-  padding: 14px 16px; font-size: 13px; line-height: 1.7; overflow-x: hidden;
+  padding: 14px 16px; font-size: 13px; line-height: 1.7;
+  overflow-x: auto; /* 평소엔 폭 안에 들어온다. 넘칠 때 hidden이면 코드가 말없이 잘려 문제를 못 푼다 */
   color: #d7e2ee;
 }
 .de-code-line { display: block; white-space: pre; }
