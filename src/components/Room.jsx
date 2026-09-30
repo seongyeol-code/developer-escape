@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { GAME } from '../data/content.js';
+import { keypadHotspotFor } from '../data/content.js';
 import Hotspot from './Hotspot.jsx';
 import ObjectHotspot from './ObjectHotspot.jsx';
 import ExamineModal from './ExamineModal.jsx';
@@ -131,7 +131,7 @@ export default function Room({ room, state, dispatch }) {
 
           {/* keypad hotspot — 실제 이미지로 렌더링 */}
           <Hotspot
-            data={GAME.keypadHotspot}
+            data={keypadHotspotFor(room.id)}
             stateClass="pad-hotspot"
             onClick={() => setPadOpen(true)}
           />

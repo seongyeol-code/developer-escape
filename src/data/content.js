@@ -81,9 +81,16 @@ export const GAME = {
   keypadHotspot: {
     id: "keypad",
     label: "탈출 패드",
-    pos: { left: "3.55%", top: "32%" },
+    defaultPos: { left: "3.55%", top: "32%" },
     // 900px 이하(모바일 가로)에서 벽 원목 기둥에 맞춘 left 오버라이드. top은 breakpoint 무관하게 고정.
-    posMobile: { left: "5%" },
+    defaultPosMobile: { left: "5%" },
+    // 방마다 배경 사진 속 벽 구조가 달라 키패드가 다른 자리에 있어야 할 때만 여기 추가.
+    // 명시 안 하면 defaultPos/defaultPosMobile로 폴백.
+    perRoom: {
+      serverroom: {
+        pos: { left: "78%", top: "60%" }, // 오른쪽 뒷벽 앰버등 아래 벽면 여백
+      },
+    },
     renderAs: "image",
     image: "/assets/objects/keypad.png",
   },
@@ -339,6 +346,23 @@ export const ROOMS = [
     ],
   },
 ];
+
+/**
+ * 방 id에 맞는 키패드 hotspot 데이터를 해석해 Hotspot 컴포넌트가 그대로 쓸 수 있는 모양으로 반환.
+ * perRoom에 해당 방 오버라이드가 있으면 그걸, 없으면 defaultPos/defaultPosMobile로 폴백한다.
+ */
+export function keypadHotspotFor(roomId) {
+  const kp = GAME.keypadHotspot;
+  const override = kp.perRoom?.[roomId];
+  return {
+    id: kp.id,
+    label: kp.label,
+    pos: override?.pos ?? kp.defaultPos,
+    posMobile: override?.posMobile ?? kp.defaultPosMobile,
+    renderAs: kp.renderAs,
+    image: kp.image,
+  };
+}
 
 /** 방의 전자패드 정답 코드 = puzzle.reward 를 position 순으로 이어붙인 문자열 */
 export function escapeCodeOf(room) {
