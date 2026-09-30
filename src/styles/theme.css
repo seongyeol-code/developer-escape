@@ -185,6 +185,27 @@ body { background: #0c0f14; }
 /* 사물이 자물쇠보다 겹침 우선순위 위 — 발견 대상이라 접근성 우선 */
 .de-hotspot.obj-priority { z-index: 3; }
 
+/* ── debug 모드: 배경 이미지 없이도 위치 확인 (GAME.debugMode=false면 렌더 자체가 안 됨) ── */
+.de-debug-tag {
+  position: absolute;
+  width: 56px; height: 56px;
+  z-index: 20; pointer-events: none;
+}
+.de-debug-ring {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 1px dashed rgba(255,255,255,.3);
+}
+.de-debug-label {
+  position: absolute; top: 100%; left: 50%;
+  transform: translate(-50%, 4px);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: rgba(255,255,255,.75);
+  background: rgba(0,0,0,.55);
+  padding: 2px 5px; border-radius: 4px;
+  white-space: nowrap;
+}
+
 .de-hotspot .glow {
   position: absolute;
   width: 44px; height: 44px; border-radius: 50%;

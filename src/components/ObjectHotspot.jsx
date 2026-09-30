@@ -1,3 +1,5 @@
+import DebugTag from './DebugTag.jsx';
+
 export default function ObjectHotspot({ data, discovered, examined, onClick }) {
   return (
     <div
@@ -9,6 +11,7 @@ export default function ObjectHotspot({ data, discovered, examined, onClick }) {
       aria-label={data.label}
       onKeyDown={e => e.key === 'Enter' && onClick()}
     >
+      <DebugTag id={data.id} />
       {discovered && (
         <span className="visual">
           <span className="glow" />

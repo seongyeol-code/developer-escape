@@ -1,3 +1,5 @@
+import DebugTag from './DebugTag.jsx';
+
 export default function Hotspot({ data, stateClass, onClick }) {
   const common = {
     onClick: e => { e.stopPropagation(); onClick(); },
@@ -20,6 +22,7 @@ export default function Hotspot({ data, stateClass, onClick }) {
         {...common}
       >
         <img src={data.image} alt="" className="keypad-image" draggable={false} />
+        <DebugTag id={data.id} />
       </div>
     );
   }
@@ -32,6 +35,7 @@ export default function Hotspot({ data, stateClass, onClick }) {
     >
       <span className="glow" />
       <span className="shimmer" />
+      <DebugTag id={data.id} />
     </div>
   );
 }
