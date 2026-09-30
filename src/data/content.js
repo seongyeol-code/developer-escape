@@ -294,7 +294,12 @@ export const ROOMS = [
   //  ROOM 2 — 서버실 (자물쇠 없음: 사물 = 곧 퍼즐)
   //  테마: 중급 · 서버 운영 로직 (재귀/딕셔너리/함수)
   //  탈출 코드: 3 7 2 8 5  (각 puzzle.reward.position 순서로 reward.digit)
-  //  순서 단서: 파일명 + 코드 첫 줄 주석 + orderHintObjects 2개
+  //  순서 메타퍼즐 (120가지 배열 중 1개로 좁혀지는 구조):
+  //    - 코드 첫 줄 주석: config가 맨 앞, config < users, logs < cache       → 단독으론 12가지
+  //    - 화이트보드 화살표: users → logs, cache → queue                       → 단독으론 30가지
+  //    - 포스트잇: init_ 이 맨 앞 + "주석과 화이트보드를 맞춰 봐라"
+  //    주석 + 화이트보드를 합쳐야 config→users→logs→cache→queue 로 유일해진다.
+  //    ⚠️ 주석에 자리 번호("module 1" 등)나 전체 순서를 직접 쓰면 메타퍼즐이 무력화된다.
   // =======================================================================
   {
     id: "serverroom",
@@ -302,7 +307,7 @@ export const ROOMS = [
     theme: "중급 · 서버 운영 로직 (재귀/딕셔너리/함수)",
     order: 2,
     hasLocks: false,
-    orderHintObjects: ["obj_flow_whiteboard", "obj_desk_memo"],
+    orderHintObjects: ["obj_flow_whiteboard", "obj_rack_memo"],
     hidesOrder: true, // 자리 순서 자체가 추론 대상이라 정답 메시지에 "n번째 자리"를 노출하지 않는다.
     intro:
       "쿨링팬이 멈춘 서버실. 여긴 자물쇠가 없다. 각 시스템에서 돌아가던 프로그램들이 멈춰 있고, " +
@@ -312,7 +317,7 @@ export const ROOMS = [
     objects: [
       {
         id: "obj_rack_config",
-        label: "1번 랙 · 설정 서버",
+        label: "설정 서버 랙",
         pos: { left: "10%", top: "22%" },
         icon: "Server",
         directPuzzleId: "pz_init_config",
@@ -362,16 +367,24 @@ export const ROOMS = [
         icon: "Presentation",
         directPuzzleId: null,
         examine:
-          "벽에 걸린 화이트보드. 마커로 그린 파이프라인이 왼쪽에서 오른쪽으로 이어진다.\n\n    config  →  users  →  logs  →  cache  →  queue\n\n화살표 아래 작은 글씨: \"만든 순서 = 의존 순서. 앞엣것 없이는 뒤엣것이 안 돈다.\"",
+          "벽에 걸린 화이트보드. 모듈 이름과 화살표가 엉켜 있고, 누가 급하게 지우다 만 흔적이 있다.\n\n" +
+          "    users → logs\n" +
+          "    cache → queue\n" +
+          "    config → ▒▒▒▒ (번져서 안 읽힌다)\n" +
+          "    logs → ▒▒▒▒ (번져서 안 읽힌다)\n\n" +
+          "귀퉁이의 작은 글씨: \"A → B = A를 먼저 만들고, 그 위에 B를 만들었다.\"",
       },
       {
-        id: "obj_desk_memo",
-        label: "책상 위 포스트잇",
+        id: "obj_rack_memo",
+        label: "랙 옆 포스트잇",
         pos: { left: "4%", top: "42%" },
         icon: "StickyNote",
         directPuzzleId: null,
         examine:
-          "구석 책상에 붙은 포스트잇 한 장.\n\n\"init_ 으로 시작하는 게 언제나 먼저다. 이름에 _queue 가 붙은 건 제일 마지막에 손댄 것. 나머지가 헷갈리면 각 파일 첫 줄 주석을 봐라 — 뭐 다음에 만들었는지 거기 적어놨다.\"",
+          "랙 옆면에 붙은 포스트잇. 앞면엔 누가 휘갈긴 경고가 있다 — \"CHECK FAN ARRAY 2 - URGENT.\"\n" +
+          "뒤집어 보니 익숙한 내 글씨다.\n\n" +
+          "\"init_ 으로 시작하는 건 언제나 제일 먼저 만든다. 나머지 순서가 기억 안 나면 — 각 파일 첫 줄 주석, " +
+          "그리고 화이트보드 화살표. 한쪽만 봐서는 안 풀린다. 둘을 맞춰 봐라.\"",
       },
     ],
 
@@ -388,7 +401,7 @@ export const ROOMS = [
           "설정 기본값에 사용자 설정을 병합하고, 그 위에 프로파일을 한 번 더 얹는다. 이 코드의 출력값은?",
         code: {
           python:
-            "# module 1: 모든 설정의 출발점. 다른 모듈들은 이걸 먼저 부른 뒤에 올라온다.\n" +
+            "# 설정 로더. 다른 모듈은 전부 이 설정을 읽고 나서야 뜬다.\n" +
             "\n" +
             "DEFAULTS = {\"retries\": 1, \"timeout\": 5, \"pool_size\": 2}\n" +
             "\n" +
@@ -436,7 +449,7 @@ export const ROOMS = [
           "유저를 페이지 단위로 모아 총 인원을 세야 하는데, 실행하면 끝없이 자기 자신만 부르다가 RecursionError 로 죽는다. 어디가 잘못됐는지 찾아 머릿속으로 고친 뒤, 고친 코드가 출력할 숫자를 입력하라.",
         code: {
           python:
-            "# module 2: init_config 다음에 만들었다. 유저를 페이지 단위로 끌어온다.\n" +
+            "# 유저 로더. 설정 파일을 읽을 수 있게 된 다음에야 만들 수 있었다.\n" +
             "\n" +
             "PAGES = {\n" +
             "    1: [\"ann\", \"bob\", \"cat\"],\n" +
@@ -477,7 +490,7 @@ export const ROOMS = [
           "쌓인 로그의 레벨을 세어 '2번 이상 나온 레벨이 몇 종류인지' 출력한다. 이 코드의 출력값은?",
         code: {
           python:
-            "# module 3: user_loader 다음에 붙였다. 쌓인 로그를 레벨별로 센다.\n" +
+            "# 로그 레벨 집계기. 급하게 짜느라 언제 만들었는지 적어두지 못했다.\n" +
             "\n" +
             "LOG_LINES = [\n" +
             "    \"INFO  boot ok\",\n" +
@@ -533,7 +546,7 @@ export const ROOMS = [
           "빈칸을 채우면 정상 동작한다. 빈칸을 채웠을 때 이 코드가 출력할 숫자를 입력하라.",
         code: {
           python:
-            "# module 4: 로그 분석 결과를 재활용하려고 캐시를 붙였다. process_logs 다음 순서.\n" +
+            "# 캐시 정리기. 로그 집계가 너무 느려서, 집계 결과를 담아둘 캐시를 그 뒤에 붙였다.\n" +
             "\n" +
             "user_cache = {\n" +
             "    \"u1\": {\"hits\": 5, \"stale\": False},\n" +
@@ -577,7 +590,7 @@ export const ROOMS = [
           "우선순위가 높은 작업부터 처리해야 하는데 정렬이 반대로 되어 있다. 머릿속으로 고친 뒤, 고친 코드가 출력할 숫자를 입력하라.",
         code: {
           python:
-            "# module 5: 큐 시스템의 일부. 이 방에서 가장 마지막에 손댄 모듈이다.\n" +
+            "# 작업 큐 디스패처. 언제 붙였더라... 화이트보드에 화살표로 그려뒀던 것 같다.\n" +
             "\n" +
             "TASKS = [\n" +
             "    {\"name\": \"backup\", \"priority\": 2, \"retries\": 0},\n" +
