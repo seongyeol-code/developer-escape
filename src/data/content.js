@@ -21,6 +21,8 @@
  * @property {{left:string, top:string}} pos // 방 내 위치 (%)
  * @property {string} icon                   // lucide 아이콘 이름
  * @property {string} examine                // 조사 시 보이는 텍스트(주인공의 필기/단서)
+ * @property {string|null} directPuzzleId    // 자물쇠 없이 사물이 곧바로 퍼즐로 이어지는 방(Room2형)에서
+ *                                           // 열릴 Puzzle id. 조사만 하는 사물은 null.
  *
  * @typedef {Object} Lock  // 층1: 추론 게이트 (조합한 단서로 답을 도출)
  * @property {string} id
@@ -42,6 +44,9 @@
  * @property {Object<string,string[]>} answers // 언어별 허용 답안
  * @property {string[]} hints
  * @property {{position:number, digit:string}} reward // 전자패드 자리(1~)와 숫자
+ * @property {string} [fileName]             // 파일명 스타일 이름(예: "init_config.py").
+ *                                           // Room2형에서 '만든 순서'를 추론하게 하는 단서.
+ * @property {number} [order]                // 전자패드 자리 순서. 없으면 reward.position을 사용.
  *
  * @typedef {Object} Room
  * @property {string} id
@@ -50,6 +55,10 @@
  * @property {number} order                  // 진행 순서
  * @property {number} escapeDigits           // 이 방 전자패드 자리 수
  * @property {string} intro                  // 입장 시 내레이션
+ * @property {boolean} hasLocks              // false면 자물쇠 층 없음 → 사물 클릭이 곧 퍼즐(Room2형)
+ * @property {string[]} orderHintObjects     // 자리 '순서'를 알려주는 GameObject id들. 없으면 빈 배열.
+ * @property {boolean} [hidesOrder]          // true면 퍼즐 성공 메시지에서 전자패드 자리 번호를 감춘다.
+ *                                           // (순서 자체가 추론 대상인 방에서 정답 화면이 힌트를 흘리지 않도록). 기본 false.
  * @property {GameObject[]} objects
  * @property {Lock[]} locks
  * @property {Puzzle[]} puzzles
@@ -98,6 +107,8 @@ export const ROOMS = [
     theme: "기초 · 인덱스 / 연산자 / off-by-one",
     order: 1,
     escapeDigits: 4,
+    hasLocks: true,
+    orderHintObjects: [],
     intro:
       "익숙한 내 워크스페이스. 모니터는 마지막 화면에서 멈췄고, 책장과 화이트보드엔 내 필기가 남아 있다. " +
       "어딘가에 내가 직접 숨긴 단서가 있을 것이다.",
@@ -108,6 +119,7 @@ export const ROOMS = [
         label: "메인 모니터",
         pos: { left: "30%", top: "50%" },
         icon: "Monitor",
+        directPuzzleId: null,
         examine:
           "마지막 커밋 메시지: \"fix: 끝 인덱스 빼먹었다 (off-by-one)\". " +
           "그 아래 테스트 데이터: 길이 5짜리 배열.",
@@ -117,6 +129,7 @@ export const ROOMS = [
         label: "책장",
         pos: { left: "92%", top: "55%" },
         icon: "Library",
+        directPuzzleId: null,
         examine:
           "「알고리즘」 책 사백 메모: \"인덱스는 0부터. 길이 n 배열의 마지막 인덱스는 n-1.\" " +
           "그리고 'Queue' 책만 책갈피가 찢어져 있다.",
@@ -126,6 +139,7 @@ export const ROOMS = [
         label: "화이트보드",
         pos: { left: "52%", top: "30%" },
         icon: "Presentation",
+        directPuzzleId: null,
         examine:
           "한가득 적힌 메모: \"리스트 [10, 20, 30, 40]. 30은 몇 번 인덱스에 있더라?\"",
       },
@@ -134,6 +148,7 @@ export const ROOMS = [
         label: "벽 달력",
         pos: { left: "10%", top: "22%" },
         icon: "CalendarDays",
+        directPuzzleId: null,
         examine:
           "한 날짜에 동그라미. 옆에 빨간 필기로: \"몫만 필요할 때 / 말고 // 를 써라. 자꾸 까먹지 말라.\"",
       },
@@ -218,6 +233,7 @@ export const ROOMS = [
           "range(len(arr) - 1)은 마지막 원소를 빼먹는다.",
           "마지막 인덱스까지 돌려면 range가 len(arr)까지 가야 한다."
         ],
+        order: 1,
         reward: { position: 1, digit: "7" },
       },
       {
@@ -234,6 +250,7 @@ export const ROOMS = [
           "/ 를 쓰면 2.0이 나온다.",
           "몫만 구하는 연산자가 따로 있다.",
         ],
+        order: 2,
         reward: { position: 2, digit: "3" },
       },
       {
@@ -249,6 +266,7 @@ export const ROOMS = [
           "nums[2]는 3번째 원소(30), nums[0]은 첫 원소(10).",
           "30 - 10 을 계산하면 된다.",
         ],
+        order: 3,
         reward: { position: 3, digit: "1" },
       },
       {
@@ -267,6 +285,7 @@ export const ROOMS = [
           "메서드는 ()를 붙여 '호출'해야 실행된다.",
           "name.upper() 처럼 괄호를 붙여야 한다.",
         ],
+        order: 4,
         reward: { position: 4, digit: "9" },
       },
     ],
@@ -323,8 +342,9 @@ export const ROOMS = [
 
 /** 방의 전자패드 정답 코드 = puzzle.reward 를 position 순으로 이어붙인 문자열 */
 export function escapeCodeOf(room) {
+  const seq = (p) => p.order ?? p.reward.position;
   return [...room.puzzles]
-    .sort((a, b) => a.reward.position - b.reward.position)
+    .sort((a, b) => seq(a) - seq(b))
     .map((p) => p.reward.digit)
     .join("");
 }

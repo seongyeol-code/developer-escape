@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { GAME } from '../data/content.js';
 import Hotspot from './Hotspot.jsx';
@@ -18,6 +18,17 @@ export default function Room({ room, state, dispatch }) {
 
   const { discovered, examined, unlockedLocks, revealedPuzzles, solvedPuzzles, hintLevel, language } = state;
 
+  // room prop이 바뀌어도(Room 컴포넌트 인스턴스는 유지됨) 로컬 UI state는 저절로 안 풀린다.
+  // 방 전환 시 열려 있던 모달을 전부 닫고 새 방의 인트로가 다시 뜨도록 명시적으로 리셋한다.
+  useEffect(() => {
+    setExamining(null);
+    setLockingId(null);
+    setPuzzleId(null);
+    setPadOpen(false);
+    setIntroDone(false);
+    setRipple(null);
+  }, [room.id]);
+
   const solvedCount     = room.puzzles.filter(p => solvedPuzzles.has(p.id)).length;
   const totalPuzzles    = room.puzzles.length;
   const discoveredCount = room.objects.filter(o => discovered.has(o.id)).length;
@@ -28,7 +39,13 @@ export default function Room({ room, state, dispatch }) {
   const openObject = obj => {
     dispatch({ type: 'DISCOVER', objectId: obj.id });
     dispatch({ type: 'EXAMINE',  objectId: obj.id });
-    setExamining(obj.id);
+    if (obj.directPuzzleId) {
+      // 자물쇠 없는 방(Room2형): 사물 = 곧 퍼즐. ExamineModal 건너뛰고 바로 연다.
+      const puzzle = room.puzzles.find(p => p.id === obj.directPuzzleId);
+      if (puzzle) setPuzzleId(puzzle.id);
+    } else {
+      setExamining(obj.id);
+    }
   };
 
   const openLock = lock => {
@@ -102,8 +119,8 @@ export default function Room({ room, state, dispatch }) {
             </div>
           )}
 
-          {/* locks — 항상 존재, glow로만 상태 표시 (사물보다 아래 z-index) */}
-          {room.locks.map(lock => (
+          {/* locks — hasLocks:false인 방(Room2형)은 자물쇠 층 자체가 없어 순회하지 않음 */}
+          {room.hasLocks !== false && room.locks.map(lock => (
             <Hotspot
               key={lock.id}
               data={lock}
@@ -164,6 +181,7 @@ export default function Room({ room, state, dispatch }) {
       {activePuzzle && (
         <PuzzleModal
           puzzle={activePuzzle}
+          room={room}
           language={language}
           solved={solvedPuzzles}
           hintLevel={hintLevel}

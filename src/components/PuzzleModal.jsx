@@ -14,21 +14,22 @@ const PLACEHOLDERS = {
   bugfix: '올바른 코드로 고쳐서 입력…',
 };
 
-export default function PuzzleModal({ puzzle, language, solved, hintLevel, dispatch, onClose }) {
+export default function PuzzleModal({ puzzle, room, language, solved, hintLevel, dispatch, onClose }) {
   const [input, setInput] = useState('');
   const [feedback, setFeedback] = useState(null);
 
   const isSolved = solved.has(puzzle.id);
   const hints = puzzle.hints || [];
   const currentHints = hintLevel[puzzle.id] || 0;
+  const hidesOrder = room?.hidesOrder === true;
+
+  const solvedPrefix = hidesOrder ? '얻은 숫자: ' : `전자패드 ${puzzle.reward.position}번째 자리: `;
+  const solvedMsgPlain = `${solvedPrefix}${puzzle.reward.digit}`;
 
   const submit = () => {
     if (isCorrect(input, puzzle.answers[language])) {
       dispatch({ type: 'SOLVE_PUZZLE', puzzleId: puzzle.id });
-      setFeedback({
-        type: 'ok',
-        msg: `정답이다. 전자패드 ${puzzle.reward.position}번째 자리: ${puzzle.reward.digit}`,
-      });
+      setFeedback({ type: 'ok', msg: `정답이다. ${solvedMsgPlain}` });
     } else {
       setFeedback({ type: 'err', msg: '코드가 시스템에 거부된다. 다시 확인하거나 힌트를 펼쳐라.' });
     }
@@ -52,7 +53,7 @@ export default function PuzzleModal({ puzzle, language, solved, hintLevel, dispa
           {isSolved ? (
             <div className="de-feedback ok">
               <Check size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>해결 완료. 전자패드 {puzzle.reward.position}번째 자리: <b>{puzzle.reward.digit}</b></span>
+              <span>해결 완료. {solvedPrefix}<b>{puzzle.reward.digit}</b></span>
             </div>
           ) : (
             <>
