@@ -23,6 +23,8 @@ body { background: #0c0f14; }
   --img-h: 768;
   /* 창이 이보다 넓을 때만 좌우 필러박스. 그 이하에선 화면을 채우고 위아래를 최대 7.3%씩만 자른다. */
   --stage-max-ratio: 2.1;
+  /* hotspot hit 지름(원본 이미지 px). plane이 원본보다 작아지면 같은 비율로 줄어든다. */
+  --hit-native: 136;
   font-family: 'Space Grotesk', system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -193,10 +195,13 @@ body { background: #0c0f14; }
 }
 
 /* ── hotspot: 배경에 녹아드는 ambient glow ──────────── */
-/* hit-area(클릭/hover 반경)는 넉넉하게(68px), 실제 glow 비주얼은 훨씬 작고 흐릿하게 */
+/* hit-area(클릭/hover 반경)는 넉넉하게, 실제 glow 비주얼은 훨씬 작고 흐릿하게.
+   지름 = 원본 이미지 기준 136px을 plane 폭에 비례 축소(최대 136px, 최소 80px).
+   → 겹침 여부가 해상도와 무관해진다. 겹침 검사는 이미지 px 좌표계 하나로 끝난다. */
 .de-hotspot {
   position: absolute; transform: translate(-50%,-50%);
-  width: 136px; height: 136px; /* 반경 68px */
+  --hit: clamp(80px, 100cqw * var(--hit-native) / var(--img-w), calc(var(--hit-native) * 1px));
+  width: var(--hit); height: var(--hit);
   display: flex; align-items: center; justify-content: center;
   cursor: zoom-in;
   z-index: 2;
@@ -543,7 +548,6 @@ body { background: #0c0f14; }
 /* ── responsive ─────────────────────────────────────── */
 @media (max-width: 560px) {
   .de-langs { grid-template-columns: repeat(2,1fr); }
-  .de-hotspot      { width: 116px; height: 116px; }
   .de-hotspot .glow { width: 36px; height: 36px; }
 }
 
