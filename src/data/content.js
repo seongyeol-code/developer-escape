@@ -46,14 +46,12 @@
  * @property {{position:number, digit:string}} reward // 전자패드 자리(1~)와 숫자
  * @property {string} [fileName]             // 파일명 스타일 이름(예: "init_config.py").
  *                                           // Room2형에서 '만든 순서'를 추론하게 하는 단서.
- * @property {number} [order]                // 전자패드 자리 순서. 없으면 reward.position을 사용.
  *
  * @typedef {Object} Room
  * @property {string} id
  * @property {string} name
  * @property {string} theme                  // 한 줄 테마/난이도 라벨
  * @property {number} order                  // 진행 순서
- * @property {number} escapeDigits           // 이 방 전자패드 자리 수
  * @property {string} intro                  // 입장 시 내레이션
  * @property {boolean} hasLocks              // false면 자물쇠 층 없음 → 사물 클릭이 곧 퍼즐(Room2형)
  * @property {string[]} orderHintObjects     // 자리 '순서'를 알려주는 GameObject id들. 없으면 빈 배열.
@@ -110,7 +108,6 @@ export const ROOMS = [
     name: "워크스페이스",
     theme: "기초 · 인덱스 / 연산자 / off-by-one",
     order: 1,
-    escapeDigits: 4,
     hasLocks: true,
     orderHintObjects: [],
     intro:
@@ -237,7 +234,6 @@ export const ROOMS = [
           "range(len(arr) - 1)은 마지막 원소를 빼먹는다.",
           "마지막 인덱스까지 돌려면 range가 len(arr)까지 가야 한다."
         ],
-        order: 1,
         reward: { position: 1, digit: "7" },
       },
       {
@@ -254,7 +250,6 @@ export const ROOMS = [
           "/ 를 쓰면 2.0이 나온다.",
           "몫만 구하는 연산자가 따로 있다.",
         ],
-        order: 2,
         reward: { position: 2, digit: "3" },
       },
       {
@@ -270,7 +265,6 @@ export const ROOMS = [
           "nums[2]는 3번째 원소(30), nums[0]은 첫 원소(10).",
           "30 - 10 을 계산하면 된다.",
         ],
-        order: 3,
         reward: { position: 3, digit: "1" },
       },
       {
@@ -289,7 +283,6 @@ export const ROOMS = [
           "메서드는 ()를 붙여 '호출'해야 실행된다.",
           "name.upper() 처럼 괄호를 붙여야 한다.",
         ],
-        order: 4,
         reward: { position: 4, digit: "9" },
       },
     ],
@@ -298,7 +291,7 @@ export const ROOMS = [
   // =======================================================================
   //  ROOM 2 — 서버실 (자물쇠 없음: 사물 = 곧 퍼즐)
   //  테마: 중급 · 서버 운영 로직 (재귀/딕셔너리/함수)
-  //  탈출 코드: 3 7 2 8 5  (각 puzzle.order 순서로 reward.digit)
+  //  탈출 코드: 3 7 2 8 5  (각 puzzle.reward.position 순서로 reward.digit)
   //  순서 단서: 파일명 + 코드 첫 줄 주석 + orderHintObjects 2개
   // =======================================================================
   {
@@ -306,7 +299,6 @@ export const ROOMS = [
     name: "서버실",
     theme: "중급 · 서버 운영 로직 (재귀/딕셔너리/함수)",
     order: 2,
-    escapeDigits: 5,
     hasLocks: false,
     orderHintObjects: ["obj_flow_whiteboard", "obj_desk_memo"],
     hidesOrder: true, // 자리 순서 자체가 추론 대상이라 정답 메시지에 "n번째 자리"를 노출하지 않는다.
@@ -430,7 +422,6 @@ export const ROOMS = [
           "merge_config 에서 retries 는 이미 있는 키라 override 값 2로 덮인다. workers 만 새 키로 추가된다.",
           "apply_profile 은 덮어쓰지 않고 기존 값에 더한다. retries = 2 + 1.",
         ],
-        order: 1,
         reward: { position: 1, digit: "3" },
       },
       {
@@ -472,7 +463,6 @@ export const ROOMS = [
           "collect_users 는 같은 page 로 자기를 다시 부른다. 영원히 1페이지만 읽는다. page 가 앞으로 나아가야 4번 빈 페이지에서 멈춘다.",
           "page + 1 로 고치면 1~3페이지가 모두 모인다. 3 + 2 + 2 명.",
         ],
-        order: 2,
         reward: { position: 2, digit: "7" },
       },
       {
@@ -528,7 +518,6 @@ export const ROOMS = [
           "각 줄의 첫 단어가 레벨이다. INFO, WARN, ERROR, INFO, ERROR, DEBUG 를 세어보라.",
           "INFO 2회, ERROR 2회, WARN 1회, DEBUG 1회. 2회 이상인 레벨이 몇 '종류'인지 묻고 있다.",
         ],
-        order: 3,
         reward: { position: 3, digit: "2" },
       },
       {
@@ -572,7 +561,6 @@ export const ROOMS = [
           "빈칸은 total 에 각 항목의 hits 를 누적하는 자리다. 살아남는 건 u1, u3, u5.",
           "5 + 9 + 1 = 15. 마지막 줄에서 7을 뺀다.",
         ],
-        order: 4,
         reward: { position: 4, digit: "8" },
       },
       {
@@ -619,7 +607,6 @@ export const ROOMS = [
           "sorted 에 reverse=True 를 붙여 높은 우선순위부터 꺼내야 한다. 각 작업의 비용은 priority - retries 다.",
           "고치면 reindex(비용 4), report(비용 2)까지 예산 6을 다 쓰고 멈춘다. 처리한 2개 + 3.",
         ],
-        order: 5,
         reward: { position: 5, digit: "5" },
       },
     ],
@@ -635,7 +622,6 @@ export const ROOMS = [
     name: "AI 코어",
     theme: "상급 · 재귀 / 자료구조 / 알고리즘 버그",
     order: 3,
-    escapeDigits: 4,
     intro:
       "모든 버그의 진원지, AI 코어. 여기만 통과하면 바깥이다. 마지막까지 방심하지 말라.",
     objects: [
@@ -667,11 +653,13 @@ export function keypadHotspotFor(roomId) {
   };
 }
 
-/** 방의 전자패드 정답 코드 = puzzle.reward 를 position 순으로 이어붙인 문자열 */
+/**
+ * 방의 탈출 코드 = puzzle.reward.digit 를 reward.position 순으로 이어붙인 문자열.
+ * 자릿수는 이 문자열 길이로 파생한다(= 퍼즐 개수). 별도 필드로 적지 않는다.
+ */
 export function escapeCodeOf(room) {
-  const seq = (p) => p.order ?? p.reward.position;
   return [...room.puzzles]
-    .sort((a, b) => seq(a) - seq(b))
+    .sort((a, b) => a.reward.position - b.reward.position)
     .map((p) => p.reward.digit)
     .join("");
 }

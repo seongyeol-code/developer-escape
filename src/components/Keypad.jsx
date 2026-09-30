@@ -10,7 +10,7 @@ const ROWS = [
 
 export default function Keypad({ room, dispatch, onClose }) {
   const code = escapeCodeOf(room);
-  const len = room.escapeDigits;
+  const len = code.length; // 자릿수는 퍼즐 개수에서 파생
 
   const [digits, setDigits] = useState('');
   const [flash, setFlash] = useState(null); // null | 'ok' | 'err'
