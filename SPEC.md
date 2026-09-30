@@ -7,7 +7,7 @@
 
 ## 1. 한 줄 정의
 
-브라우저에서 돌아가는 2D 방탈출 게임. 플레이어는 **버그를 디버깅**하고 **단서를 추론**해 각 방의 4자리 탈출 코드를 알아내 빠져나간다. React(Vite) + Vercel.
+브라우저에서 돌아가는 2D 방탈출 게임. 플레이어는 **버그를 디버깅**하고 **단서를 추론**해 각 방의 탈출 코드(자릿수 = 그 방의 퍼즐 수)를 알아내 빠져나간다. React(Vite) + Vercel.
 
 ## 2. 세계관 (확정 · 변경 금지)
 
@@ -34,15 +34,27 @@
 - **추론 깊이 = 중간**: 잠물쇠 riddle의 보통 2개 이상의 Object 단서를 조합해야 답이 나오게 설계한다 (`Lock.needsClues`).
 - 단서를 보고도 잠물쇠를 우연히 맞힐 수 있지만, 의도된 경로는 "조사 → 조합 → 추론".
 
+### 3-1. Room 2형 변형 (방마다 다른 매커니즘)
+
+```
+[ 입장 ] → 사물 = 곧 퍼즐 (자물쇠 층 없음, Room.hasLocks:false, GameObject.directPuzzleId)
+   ├─ 퍼즐 풀기 → 숫자 획득 (자리 번호는 숨김, Room.hidesOrder:true)
+   ├─ 순서 메타퍼즐: 코드 첫 줄 주석 + 화이트보드 + 포스트잇을 '합쳐야' 자리 순서가 유일해진다
+   └─ 탈출 인터페이스(관리자 콘솔): 모든 모듈 복구 전엔 입력 불가, 3회 연속 실패마다 점증 잠금
+```
+
+- 순서 단서 중 **어느 하나도 단독으로 순서를 확정하면 안 된다**. 주석에 자리 번호·전체 순서를 쓰지 말 것.
+- 자리 순서가 추론 대상인 방은 대입 공격(n! 조합)을 막기 위해 `room.escape.lockout`을 둔다.
+
 ## 4. 방 구성 (확정: 3개 방, 테마별 난이도 상향)
 
 | 순서 | 방 | 테마 | 난이도 | 권장 퍼즐 성격 |
 |---|---|---|---|---|
 | 1 | 워크스페이스 | 인덱스/연산자/off-by-one | 기초 | output·blank 중심 + bugfix 한문 |
-| 2 | 서버룸 | 반복문/조건/문자열/딕셔너리 | 중급 | **bugfix 비중↑** (==vs=, 무한루프, 경계) |
+| 2 | 서버실 | 재귀/딕셔너리/클로저/정렬 (서버 운영 로직) | 중급 | 사물=퍼즐 5개 + 순서 추론 메타퍼즐 |
 | 3 | AI 코어 | 재귀/자료구조/알고리즘 | 상급 | 종합 bugfix + 3단 추론 |
 
-- 각 방 4자리. 난이도는 방이 높아갈수록 코드 길이·라인 복잡도로 올린다(읽기 난이도 ↑).
+- 자릿수 = 그 방 퍼즐 수 (Room 1: 4, Room 2: 5). 별도 필드 없이 `escapeCodeOf(room).length`로 파생. 난이도는 방이 높아갈수록 코드 길이·라인 복잡도로 올린다(읽기 난이도 ↑).
 - **Room 1은 완전 구현된 골든 레퍼런스** (`content.js` 참고). Room 2·3은 같은 패턴으로 채운다.
 
 ## 5. 콘텐츠 데이터 모델
@@ -52,7 +64,10 @@
 퍼즐 유형 3종:
 - `output` → 코드 출력값 맞히기
 - `blank` → 코드 `____` 빈칸 채우기 (강조 표시)
-- `bugfix` → 주석으로 의심 줄 표시, 틀린 줄을 올바른 코드로 고쳐 입력
+- `bugfix` → 틀린 줄을 올바른 코드로 고쳐 입력
+- `Puzzle.answerFormat`: 입력할 답의 형태 `"code"|"output"`. 생략 시 output→output, blank/bugfix→code.
+  Room 2처럼 '고친 뒤의 출력값'을 묻는 bugfix/blank는 `"output"` (입력 안내 문구가 이걸로 바뀐다).
+- 줄 전체를 고쳐 쓰는 답(콜론 포함 등)도 `answers`에 넣는다.
 
 채점: `isCorrect(input, answers)` (정규화 = trim + 내부공백 1칸 + 소문자). 답이 여러 표기로 가능하면 `answers` 배열에 모두 넣어 오탈자 방지.
 
@@ -69,10 +84,12 @@ state = {
   solvedPuzzles: Set<puzzleId>,   // 푼 퍼즐
   hintLevel: { [id]: number },    // 잠물쇠/퍼즐별 현재 힌트 수 (0~3)
   roomCleared: Set<roomId>,
+  escapeGuard: { failures, lockLevel, lockedUntil }, // 탈출 코드 연속 실패 잠금 (방 전환 시 초기화)
 }
 
 actions: EXAMINE, OPEN_LOCK(success→reveal puzzle), SOLVE_PUZZLE,
-         SHOW_HINT, ENTER_PAD(success→clear room→next), SET_LANGUAGE, RESET
+         SHOW_HINT, ENTER_PAD(success→clear room→next), SET_LANGUAGE, RESET,
+         ESCAPE_FAIL({ now, lockout })  // now를 액션으로 받아 reducer 순수성 유지
 ```
 
 파생값 selector로: `digitsCollected(room, state)`, `escapeCodeOf(room)`(content.js 제공), `isRoomCleared`.
@@ -83,36 +100,44 @@ actions: EXAMINE, OPEN_LOCK(success→reveal puzzle), SOLVE_PUZZLE,
 developer-escape/
 ├─ SPEC.md                  ← 이 문서 (Claude Code 컨텍스트)
 ├─ index.html
-├─ package.json
+├─ package.json             ← npm run dev / build / lint / check
 ├─ vite.config.js
+├─ scripts/
+│   └─ check-content.mjs    ← content.js 무결성 + hotspot 겹침 검사 (§14)
 ├─ public/
-│   └─ assets/              ← 방 배경·오브젝트 일러스트 (나중에 추가)
+│   └─ assets/
+│       ├─ rooms/room-{roomId}.jpg   ← 방 배경 (반드시 1376x768)
+│       └─ objects/keypad.png        ← Room 1 벽 키패드
 └─ src/
     ├─ main.jsx
-    ├─ App.jsx              ← 화면 라우팅(start/room/win) + reducer 보유
+    ├─ App.jsx              ← 화면 라우팅(start/room/win) + reducer 보유, <Room key={room.id}>
+    ├─ dev.js               ← 개발 전용 플래그 (hotspot 디버그 오버레이)
     ├─ data/
     │   └─ content.js       ← GAME, ROOMS, 헬퍼 (콘텐츠 = 데이터)
     ├─ state/
     │   └─ gameReducer.js   ← 상태/액션/셀렉터
-    └─ components/
-        ├─ StartScreen.jsx
-        ├─ Room.jsx         ← 방 렌더 + Object/Lock/Pad 배치
-        ├─ Hotspot.jsx      ← Object/Lock 공용 클릭 영역
-        ├─ ExamineModal.jsx ← 사물 조사(단서 텍스트)
-        ├─ LockModal.jsx    ← 잠물쇠 riddle 입력 + 힌트
-        ├─ PuzzleModal.jsx  ← 코드 문제 풀기 + 힌트
-        ├─ Keypad.jsx       ← 전자패드 4자리 입력
-        ├─ ClueNote.jsx     ← 단서 노트(수리 현황)
-        └─ CodeBlock.jsx    ← 코드 렌더(빈칸/버그 줄 강조)
+    ├─ components/
+    │   ├─ StartScreen.jsx
+    │   ├─ Room.jsx         ← 방 렌더 + stage/plane + Object/Lock/탈출 인터페이스 배치
+    │   ├─ Hotspot.jsx      ← Lock·탈출 인터페이스(image/console) 클릭 영역
+    │   ├─ ObjectHotspot.jsx← 사물 클릭 영역 (발견 전 숨김)
+    │   ├─ ExamineModal.jsx ← 사물 조사(단서 텍스트)
+    │   ├─ LockModal.jsx    ← 잠물쇠 riddle 입력 + 힌트
+    │   ├─ PuzzleModal.jsx  ← 코드 문제 풀기 + 힌트 + 파일명 탭 + 장면 묘사
+    │   ├─ Keypad.jsx       ← Room 1 물리 키패드 (자릿수는 코드 길이에서 파생)
+    │   ├─ ConsoleTerminal.jsx ← Room 2 관리자 콘솔 (게이트 + 연속 실패 잠금)
+    │   ├─ DebugTag.jsx     ← hotspot 실제 hit 영역 표시 (개발 전용)
+    │   ├─ OrientationGuard.jsx
+    │   └─ CodeBlock.jsx    ← 코드 렌더(빈칸/버그 줄 강조)
     └─ styles/
-        └─ theme.css        ← 디자인 토큰(§10)
+        └─ theme.css        ← 디자인 토큰(§10) + 좌표계 토큰(§14)
 ```
 
 기존 단일 파일 프로토타입(`DeveloperEscape.jsx`)을 위 구조로 분해하는 것이 첫 구현 작업.
 
 ## 8. 기술 스택 & 의존성
 
-- React 18 + Vite, JavaScript(.jsx). 상태는 `useReducer`.
+- React 19 + Vite, JavaScript(.jsx). 상태는 `useReducer`.
 - `lucide-react` (아이콘). 무거운 게임엔진(Phaser 등) 쓰지 않는다 → 본질이 논리/UI 게임이라 불필요.
 - 브라우저 저장소(localStorage 등) 미사용. 진행 상태는 메모리(reducer). (세이브 기능은 추후 옵션.)
 - 폰트: Space Grotesk(UI) + JetBrains Mono(코드).
@@ -147,7 +172,10 @@ developer-escape/
 
 - **퍼즐 추가**: 해당 Room의 `puzzles[]`에 `Puzzle` 객체 추가 → 그 퍼즐을 여는 `Lock` 추가(`reveals`로 연결) → 필요한 단서 `Object` 추가(`needsClues`로 연결). 코드/로직 수정 불필요.
 - **언어 추가(c/cpp/java)**: 각 `Puzzle.code`·`answers`에 해당 언어 키 채우기. StartScreen에서 잠금 해제. 데이터만 건드린다.
-- **방 추가**: `ROOMS`에 `Room` 객체 추가 + `order` 지정.
+- **방 추가**: `ROOMS`에 `Room` 객체 추가 + `order` 지정. 배경은 `public/assets/rooms/room-{id}.jpg` (1376x768).
+- **Room 2형 방**: `hasLocks:false` + 사물마다 `directPuzzleId`. 순서가 추론 대상이면 `hidesOrder:true` + `escape.lockout`.
+- **탈출 인터페이스**: `room.escape = { kind, pos, posMobile?, requiresAllSolved?, lockout? }`. 종류는 `GAME.escapeKinds`.
+- 추가·수정 후엔 항상 `npm run check` (오류 0이어야 커밋).
 
 ## 13. 품질 기준 (체크리스트)
 
@@ -156,3 +184,17 @@ developer-escape/
 - 채점은 `answers` 배열 + 정규화로 표기 차이를 흡수.
 - 모바일 반응형, 키보드 포커스 가능, `prefers-reduced-motion` 존중.
 - 콘텐츠는 전부 데이터(content.js). 컴포넌트에 문제 텍스트 하드코딩 금지.
+- `npm run check` 오류 0, `npm run lint` 에러 0.
+
+## 14. 좌표계 · hotspot 규칙
+
+- **좌표 = 배경 원본 이미지 기준 %**. `.de-plane`이 배경(1376x768)과 1:1인 평면이고 hotspot은 전부 그 안에 있다.
+  창 크기가 달라도 같은 % 좌표는 배경의 같은 지점을 가리킨다.
+- `.de-stage`(보이는 창): 이미지보다 좁은 창은 위아래 레터박스, 넓은 창은 `--stage-max-ratio`(2.1)까지 채우고
+  위아래를 최대 7.3%씩 자른다. 그보다 넓으면 좌우 필러박스. → 좌표 top은 7.3%~92.7% 안에 둔다.
+- **hit 지름** = 원본 기준 `--hit-native`(136px), plane 폭 비례 축소(최소 80px). 겹침 여부가 해상도와 무관하다.
+  예외: 이미지 hotspot(Room 1 키패드)은 폭 130px 고정.
+- 겹침 검사는 손계산하지 말고 `npm run check`. 좌표계 상수는 theme.css 토큰이 단일 소스.
+- **디버그 오버레이**: 개발 서버 주소에 `?debug` (또는 `src/dev.js`의 `HOTSPOT_DEBUG`). 링 = 실제 hit 영역.
+  프로덕션 빌드에서는 코드 자체가 제거되므로 켜둔 채 push해도 안전하다.
+- 좌표값은 사람이 눈으로 튜닝한 값이 정답이다. 도구·AI가 계산한 값으로 덮어쓰지 않는다.

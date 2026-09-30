@@ -1,16 +1,37 @@
-# React + Vite
+# 개발자의 방탈출 — Developer's Escape
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+검증 없이 AI를 맹신한 개발자. AI가 뱉은 잘못된 정보가 방 안의 모든 시스템에 버그를 심었고, 문이 잠겼다.
+기억나는 건 하나 — **과거의 내가 미래의 나를 위해 단서를 코딩 문제로 숨겨뒀다**는 것뿐.
 
-Currently, two official plugins are available:
+브라우저에서 도는 2D 방탈출 게임. 방을 뒤져 숨긴 단서를 찾고, 망가진 Python 코드를 디버깅해 탈출 코드를 완성한다.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 방 구성
 
-## React Compiler
+| 방 | 매커니즘 | 상태 |
+|---|---|---|
+| 1. 워크스페이스 | 사물 조사 → 자물쇠 추론 → 코드 퍼즐 → 벽 키패드 (튜토리얼) | 완성 |
+| 2. 서버실 | 사물 = 퍼즐, 자리 순서를 단서 조합으로 추론 → 관리자 콘솔 인증 | 완성 |
+| 3. AI 코어 | — | 예정 |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+퍼즐 유형: 출력 맞추기 · 빈칸 채우기 · 버그 수정. 모든 문제는 python3로 실제 실행해 정답을 검증했다.
 
-## Expanding the ESLint configuration
+## 실행
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm install
+npm run dev      # http://localhost:5173  (?debug 를 붙이면 hotspot hit 영역 표시)
+npm run check    # 콘텐츠 무결성 + hotspot 겹침 검사
+npm run lint
+npm run build
+```
+
+## 구조
+
+- **콘텐츠 = 데이터**: 방·사물·자물쇠·퍼즐·힌트·정답·탈출 인터페이스 전부 `src/data/content.js` 한 곳(SSOT).
+  컴포넌트는 렌더링과 판정만 한다. 방 추가·언어 추가는 데이터만 채우면 된다.
+- **좌표계**: hotspot 좌표는 배경 원본 이미지 기준 %. 배경과 1:1인 좌표 평면 위에 올려 어떤 창 크기에서도 같은 지점을 가리킨다.
+- 상태는 `useReducer` 하나. 설계 상세는 [SPEC.md](SPEC.md).
+
+## 스택
+
+React 19 · Vite · lucide-react · 순수 CSS(디자인 토큰) · Vercel 배포
