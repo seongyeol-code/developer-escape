@@ -74,9 +74,6 @@ export const GAME = {
     { id: "java",   label: "Java",   available: false },
   ], // MVP는 python만 활성
   defaultLanguage: "python",
-  // ⚠️ 임시 조치: 배경 이미지 없는 방(Room2 등)에서 hotspot 위치를 눈으로 확인하기 위한 플래그.
-  // 방 배경 이미지가 다 준비되면 반드시 false로 되돌릴 것 — 이 값 하나로 원래 UI로 완전히 복귀됨.
-  debugMode: true,
   // 모든 방에 공통으로 등장하는 고정 UI 요소 — 방마다 반복 정의하지 않고 여기 한 곳에서 관리
   keypadHotspot: {
     id: "keypad",

@@ -209,17 +209,18 @@ body { background: #0c0f14; }
 /* 사물이 자물쇠보다 겹침 우선순위 위 — 발견 대상이라 접근성 우선 */
 .de-hotspot.obj-priority { z-index: 3; }
 
-/* ── debug 모드: 배경 이미지 없이도 위치 확인 (GAME.debugMode=false면 렌더 자체가 안 됨) ── */
+/* ── debug 오버레이 (개발 전용, src/dev.js) — 링 = 실제 hit 영역 ── */
 .de-debug-tag {
-  position: absolute;
-  width: 56px; height: 56px;
+  position: absolute; inset: 0;
   z-index: 20; pointer-events: none;
 }
 .de-debug-ring {
   position: absolute; inset: 0;
   border-radius: 50%;
-  border: 1px dashed rgba(255,255,255,.3);
+  border: 1px dashed rgba(255,255,255,.45);
 }
+/* 이미지 hotspot(키패드 등)은 hit 영역이 사각형 */
+.de-hotspot-image .de-debug-ring { border-radius: 4px; }
 .de-debug-label {
   position: absolute; top: 100%; left: 50%;
   transform: translate(-50%, 4px);
