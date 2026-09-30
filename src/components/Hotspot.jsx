@@ -27,6 +27,25 @@ export default function Hotspot({ data, stateClass, onClick }) {
     );
   }
 
+  if (data.renderAs === 'console') {
+    // 벽걸이 관리자 단말기 (CSS로 그림). 크기는 plane 폭 비례라 배경과 함께 스케일된다.
+    return (
+      <div
+        className={`de-hotspot de-hotspot-console ${stateClass || ''}`}
+        style={{ left: data.pos.left, top: data.pos.top }}
+        {...common}
+      >
+        <span className="console-unit" aria-hidden="true">
+          <span className="console-screen">
+            <span className="console-text">SRV-01{'\n'}OVERRIDE{'\n'}AUTH<span className="console-caret" /></span>
+          </span>
+          <span className="console-led" />
+        </span>
+        <DebugTag id={data.id} />
+      </div>
+    );
+  }
+
   return (
     <div
       className={`de-hotspot ${stateClass}`}

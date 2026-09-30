@@ -7,6 +7,7 @@ import ExamineModal from './ExamineModal.jsx';
 import LockModal from './LockModal.jsx';
 import PuzzleModal from './PuzzleModal.jsx';
 import Keypad from './Keypad.jsx';
+import ConsoleTerminal from './ConsoleTerminal.jsx';
 
 export default function Room({ room, state, dispatch }) {
   const [examining, setExamining] = useState(null);
@@ -124,7 +125,7 @@ export default function Room({ room, state, dispatch }) {
               />
             ))}
 
-            {/* 탈출 인터페이스 hotspot — 종류는 room.escape.kind (현재 keypad) */}
+            {/* 탈출 인터페이스 hotspot — 방마다 종류가 다르다 (keypad 이미지 / console 단말기) */}
             <Hotspot
               data={escape}
               stateClass="pad-hotspot"
@@ -184,6 +185,16 @@ export default function Room({ room, state, dispatch }) {
           hintLevel={hintLevel}
           dispatch={dispatch}
           onClose={() => setPuzzleId(null)}
+        />
+      )}
+
+      {padOpen && escape.kind === 'console' && (
+        <ConsoleTerminal
+          room={room}
+          escape={escape}
+          solvedPuzzles={solvedPuzzles}
+          dispatch={dispatch}
+          onClose={() => setPadOpen(false)}
         />
       )}
 

@@ -65,7 +65,7 @@
  * @property {Puzzle[]} puzzles
  *
  * @typedef {Object} EscapeConfig
- * @property {"keypad"} [kind]              // GAME.escapeKinds의 키
+ * @property {"keypad"|"console"} [kind]     // GAME.escapeKinds의 키
  * @property {{left:string, top:string}} [pos]
  * @property {{left:string}} [posMobile]     // 900px 이하 전용. 생략 시 pos
  */
@@ -81,6 +81,7 @@ export const GAME = {
   ], // MVP는 python만 활성
   defaultLanguage: "python",
   // 탈출 인터페이스 종류. 방은 room.escape.kind로 하나를 고르고, 생략하면 defaultEscapeKind.
+  // 방마다 다른 인터페이스 = 방의 시각적 정체성 (Room 1 개인 백업 키패드 → Room 2 시스템 관리자 콘솔).
   escapeKinds: {
     keypad: {
       label: "탈출 패드",
@@ -90,6 +91,10 @@ export const GAME = {
       defaultPos: { left: "3.55%", top: "32%" },
       // 900px 이하(모바일 가로)에서 벽 원목 기둥에 맞춘 left 오버라이드. top은 breakpoint 무관하게 고정.
       defaultPosMobile: { left: "5%" },
+    },
+    console: {
+      label: "관리자 콘솔",
+      renderAs: "console", // 벽걸이 단말기 — 이미지 에셋 없이 CSS로 그린다
     },
   },
   defaultEscapeKind: "keypad",
@@ -312,7 +317,8 @@ export const ROOMS = [
     orderHintObjects: ["obj_flow_whiteboard", "obj_rack_memo"],
     hidesOrder: true, // 자리 순서 자체가 추론 대상이라 정답 메시지에 "n번째 자리"를 노출하지 않는다.
     escape: {
-      pos: { left: "78%", top: "60%" }, // 오른쪽 뒷벽 앰버등 아래 벽면 여백
+      kind: "console",
+      pos: { left: "78%", top: "60%" }, // 오른쪽 뒷벽 앰버등 아래 벽면 (기존 키패드 자리 그대로)
     },
     intro:
       "쿨링팬이 멈춘 서버실. 여긴 자물쇠가 없다. 각 시스템에서 돌아가던 프로그램들이 멈춰 있고, " +

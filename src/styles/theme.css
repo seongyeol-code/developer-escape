@@ -330,6 +330,112 @@ body { background: #0c0f14; }
   filter: brightness(.8) contrast(1.05) drop-shadow(0 0 14px rgba(54,224,196,.55));
 }
 
+/* ── console: 벽걸이 관리자 단말기 (Room 2 탈출 인터페이스) ──────── */
+/* hit 영역은 일반 hotspot과 같은 원(--hit). 단말기 그림은 그 안에 plane 폭 비례로 그린다. */
+.de-hotspot.de-hotspot-console { cursor: pointer; }
+.console-unit {
+  position: relative; display: block;
+  width: calc(100cqw * 84 / var(--img-w)); min-width: 48px;
+  aspect-ratio: 84 / 70;
+  padding: 7%;
+  background: linear-gradient(180deg, #2c333c 0%, #1b2027 100%);
+  border: 1px solid #3b444f; border-radius: 5px;
+  box-shadow: 0 8px 18px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.07);
+  filter: brightness(.82);
+  transition: filter 300ms ease, box-shadow 300ms ease;
+}
+/* 벽 브래킷 */
+.console-unit::after {
+  content: ""; position: absolute; left: 50%; bottom: -14%;
+  width: 18%; height: 14%; transform: translateX(-50%);
+  background: linear-gradient(180deg, #252b33, #14181d);
+}
+.console-screen {
+  position: relative; display: block; width: 100%; height: 100%;
+  overflow: hidden; border-radius: 3px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 45%, #0a3f36 0%, #04201b 55%, #020e0c 100%);
+  box-shadow: inset 0 0 10px rgba(0,0,0,.9), 0 0 16px rgba(54,224,196,.22);
+}
+.console-text {
+  position: absolute; left: 9%; top: 12%;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: max(5px, calc(100cqw * 7.5 / var(--img-w)));
+  line-height: 1.35; white-space: pre; letter-spacing: .04em;
+  color: #6ff5dd; text-shadow: 0 0 4px rgba(54,224,196,.8);
+}
+.console-caret {
+  display: inline-block; width: .55em; height: 1em; margin-left: .2em;
+  vertical-align: -.15em; background: #6ff5dd;
+  animation: ct-blink 1s steps(1) infinite;
+}
+.console-led {
+  position: absolute; right: 5%; bottom: 3%;
+  width: max(3px, calc(100cqw * 4 / var(--img-w))); aspect-ratio: 1; border-radius: 50%;
+  background: #35ff7a; box-shadow: 0 0 6px #35ff7a;
+}
+.de-hotspot-console:hover .console-unit,
+.de-hotspot-console:focus-visible .console-unit {
+  filter: brightness(1.05);
+  box-shadow: 0 8px 18px rgba(0,0,0,.65), 0 0 22px rgba(54,224,196,.45), inset 0 1px 0 rgba(255,255,255,.07);
+}
+@keyframes ct-blink { 50% { opacity: 0; } }
+
+/* ── console 모달 (터미널) ──────────────────────────── */
+.ct-modal {
+  width: 100%; max-width: 640px; max-height: 86vh;
+  display: flex; flex-direction: column;
+  background: #020c0a; border: 1px solid #1d6f64; border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(54,224,196,.08), 0 0 60px -12px rgba(54,224,196,.45), 0 30px 80px -30px #000;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  color: #8ff7e4; overflow: hidden; position: relative;
+}
+.ct-modal::after { /* 스캔라인 */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px);
+}
+.ct-modal.ct-success { border-color: var(--cyan); box-shadow: 0 0 80px -6px rgba(54,224,196,.7); }
+.ct-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-bottom: 1px solid #12352f; background: #041512;
+}
+.ct-dot { width: 8px; height: 8px; border-radius: 50%; background: #35ff7a; box-shadow: 0 0 6px #35ff7a; }
+.ct-title { font-size: 12px; letter-spacing: .08em; color: #4fb8a6; }
+.ct-x { margin-left: auto; background: none; border: none; color: #4fb8a6; cursor: pointer; display: flex; }
+.ct-x:hover { color: var(--cyan); }
+.ct-body { padding: 16px 18px; overflow-y: auto; font-size: 13.5px; line-height: 1.75; }
+.ct-line { white-space: pre-wrap; word-break: keep-all; }
+.ct-dim { color: #3f8f82; }
+.ct-mod { display: flex; gap: 8px; color: #6fd9c6; max-width: 360px; }
+.ct-mod b { color: var(--amber); font-weight: 700; }
+.ct-leader { flex: 1; border-bottom: 1px dotted #1d6f64; margin-bottom: 6px; }
+.ct-warn { color: var(--amber); }
+.ct-err { color: var(--alert); }
+.ct-ok { color: var(--cyan); text-shadow: 0 0 8px rgba(54,224,196,.6); }
+.ct-in { color: #b9fff2; }
+.ct-prompt { position: relative; display: flex; align-items: center; cursor: text; color: #b9fff2; }
+.ct-slots { letter-spacing: .12em; white-space: pre; }
+.ct-cursor {
+  display: inline-block; width: .6em; height: 1.15em; margin-left: 4px;
+  background: #8ff7e4; animation: ct-blink 1s steps(1) infinite;
+}
+.ct-input { /* 실제 입력은 이 투명 input이 받는다 — 모바일 숫자 키보드 호출용 */
+  position: absolute; inset: 0; opacity: 0; border: 0; font-size: 16px;
+}
+.ct-foot {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-top: 1px solid #12352f; background: #031210;
+}
+.ct-foot .grow { flex: 1; }
+.ct-btn {
+  font-family: inherit; font-size: 13px; cursor: pointer;
+  background: rgba(54,224,196,.12); color: var(--cyan);
+  border: 1px solid #1d6f64; border-radius: 6px; padding: 7px 14px;
+}
+.ct-btn:hover:not(:disabled) { background: rgba(54,224,196,.22); }
+.ct-btn:disabled { opacity: .4; cursor: default; }
+
 /* ── ripple ─────────────────────────────────────────── */
 .de-ripple {
   position: absolute; transform: translate(-50%,-50%) scale(0);
