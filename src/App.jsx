@@ -21,7 +21,8 @@ export default function App() {
       )}
 
       {state.screen === 'room' && (
-        <Room room={currentRoom} state={state} dispatch={dispatch} />
+        // key: 방이 바뀌면 Room을 새로 마운트 → 모달·인트로 등 로컬 state가 첫 렌더부터 깨끗하다
+        <Room key={currentRoom.id} room={currentRoom} state={state} dispatch={dispatch} />
       )}
 
       {state.screen === 'win' && (

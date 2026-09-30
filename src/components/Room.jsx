@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { keypadHotspotFor } from '../data/content.js';
 import Hotspot from './Hotspot.jsx';
@@ -18,16 +18,7 @@ export default function Room({ room, state, dispatch }) {
 
   const { discovered, examined, unlockedLocks, revealedPuzzles, solvedPuzzles, hintLevel, language } = state;
 
-  // room prop이 바뀌어도(Room 컴포넌트 인스턴스는 유지됨) 로컬 UI state는 저절로 안 풀린다.
-  // 방 전환 시 열려 있던 모달을 전부 닫고 새 방의 인트로가 다시 뜨도록 명시적으로 리셋한다.
-  useEffect(() => {
-    setExamining(null);
-    setLockingId(null);
-    setPuzzleId(null);
-    setPadOpen(false);
-    setIntroDone(false);
-    setRipple(null);
-  }, [room.id]);
+  // 방 전환 시 로컬 UI state 리셋은 App이 <Room key={room.id}>로 리마운트해서 보장한다.
 
   const solvedCount     = room.puzzles.filter(p => solvedPuzzles.has(p.id)).length;
   const totalPuzzles    = room.puzzles.length;
