@@ -231,7 +231,7 @@ export const ROOMS = [
           python:
             "def total(arr):\n    s = 0\n    for i in range(len(arr) - 1):   \n        s += arr[i]\n    return s\n\nprint(total([4, 2, 7, 1, 5]))",
         },
-        answers: { python: ["for i in range(len(arr))"] },
+        answers: { python: ["for i in range(len(arr))", "for i in range(len(arr)):"] },
         hints: [
           "range(len(arr) - 1)은 마지막 원소를 빼먹는다.",
           "마지막 인덱스까지 돌려면 range가 len(arr)까지 가야 한다."
@@ -279,7 +279,7 @@ export const ROOMS = [
           python:
             'name = "neo"\ngreeting = "HELLO, " + name.upper   \nprint(greeting)',
         },
-        answers: { python: ["name.upper()", '"HELLO, " + name.upper()'] },
+        answers: { python: ["name.upper()", '"HELLO, " + name.upper()', 'greeting = "HELLO, " + name.upper()'] },
         hints: [
           "upper는 '메서드'다 — 그냥 이름만 쓰면 함수 자체를 가리킨다.",
           "메서드는 ()를 붙여 '호출'해야 실행된다.",
