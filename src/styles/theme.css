@@ -155,7 +155,7 @@ body { background: #0c0f14; }
   aspect-ratio: 16 / 9;
   width: 100%; max-height: 100%;
   overflow: hidden;
-  background-color: #11161d;
+  background-color: #1a1a1a; /* 배경 이미지 없을 때 폴백 — 순검정이면 hotspot이 안 보여서 살짝 밝게 */
   background-size: cover;
   background-position: center;
 }

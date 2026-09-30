@@ -299,26 +299,332 @@ export const ROOMS = [
   },
 
   // =======================================================================
-  //  ROOM 2 — 서버룸 (STUB: Claude Code가 위 패턴대로 채울 것)
-  //  테마: 중급 · 반복문/조건/문자열/딕셔너리 + 논리 버그
-  //  권장: bugfix 비중이 Room1보다 높고, lock riddle은 2개 단서 조합 필수로.
+  //  ROOM 2 — 서버실 (자물쇠 없음: 사물 = 곧 퍼즐)
+  //  테마: 중급 · 서버 운영 로직 (재귀/딕셔너리/함수)
+  //  탈출 코드: 3 7 2 8 5  (각 puzzle.order 순서로 reward.digit)
+  //  순서 단서: 파일명 + 코드 첫 줄 주석 + orderHintObjects 2개
   // =======================================================================
   {
     id: "serverroom",
-    name: "서버룸",
-    theme: "중급 · 반복문 / 조건 / 문자열 + 논리 버그",
+    name: "서버실",
+    theme: "중급 · 서버 운영 로직 (재귀/딕셔너리/함수)",
     order: 2,
-    escapeDigits: 4,
+    escapeDigits: 5,
+    hasLocks: false,
+    orderHintObjects: ["obj_flow_whiteboard", "obj_desk_memo"],
+    hidesOrder: true, // 자리 순서 자체가 추론 대상이라 정답 메시지에 "n번째 자리"를 노출하지 않는다.
     intro:
-      "쿨링팬이 멈춘 서버룸. 경고등이 깜빡인다. 여기 담긴 단서는 더 교묘하게 숨겨둔 것이다.",
+      "쿨링팬이 멈춘 서버실. 여긴 자물쇠가 없다. 각 시스템에서 돌아가던 프로그램들이 멈춰 있고, " +
+      "각 프로그램의 마지막 실행 결과가 탈출 코드 한 자리다. 자리 순서는... 내가 이 시스템들을 만든 " +
+      "순서대로다. 어딘가에 순서를 적어뒀을 것이다.",
+
     objects: [
-      // TODO: 4~6개. 예) 로그 모니터(중복 카운트 힌트), 랙 라벨(딕셔너리 키), 포스터(조건문 패턴)
+      {
+        id: "obj_rack_config",
+        label: "1번 랙 · 설정 서버",
+        pos: { left: "10%", top: "22%" },
+        icon: "Server",
+        directPuzzleId: "pz_init_config",
+        examine:
+          "랙 맨 위 칸의 설정 서버. 콘솔에 init_config.py 가 멈춘 채 떠 있다. 마지막 실행 결과는 화면에서 지워져 있다.",
+      },
+      {
+        id: "obj_rack_users",
+        label: "유저 로더 단말기",
+        pos: { left: "10%", top: "65%" },
+        icon: "Users",
+        directPuzzleId: "pz_load_users",
+        examine:
+          "유저 동기화를 돌리던 단말기. load_users.py 가 응답 없이 멈춰 있고 팬 소리만 크게 돈다.",
+      },
+      {
+        id: "obj_rack_logs",
+        label: "로그 모니터",
+        pos: { left: "35%", top: "30%" },
+        icon: "ScrollText",
+        directPuzzleId: "pz_process_logs",
+        examine:
+          "로그 집계 화면. process_logs.py 가 마지막 출력 직전에 얼어 있다.",
+      },
+      {
+        id: "obj_rack_cache",
+        label: "캐시 노드",
+        pos: { left: "35%", top: "68%" },
+        icon: "Database",
+        directPuzzleId: "pz_cleanup_cache",
+        examine:
+          "캐시 노드의 정비 콘솔. cleanup_cache.py 가 편집 중인 상태로 남아 있다 — 한 줄이 비어 있다.",
+      },
+      {
+        id: "obj_rack_queue",
+        label: "큐 디스패치 패널",
+        pos: { left: "88%", top: "45%" },
+        icon: "ListOrdered",
+        directPuzzleId: "pz_dispatch_queue",
+        examine:
+          "작업 큐 패널. dispatch_queue.py 가 뭔가 잘못된 순서로 작업을 뱉다가 멈췄다.",
+      },
+      {
+        id: "obj_flow_whiteboard",
+        label: "배선 화이트보드",
+        pos: { left: "70%", top: "38%" },
+        icon: "Presentation",
+        directPuzzleId: null,
+        examine:
+          "벽에 걸린 화이트보드. 마커로 그린 파이프라인이 왼쪽에서 오른쪽으로 이어진다.\n\n    config  →  users  →  logs  →  cache  →  queue\n\n화살표 아래 작은 글씨: \"만든 순서 = 의존 순서. 앞엣것 없이는 뒤엣것이 안 돈다.\"",
+      },
+      {
+        id: "obj_desk_memo",
+        label: "책상 위 포스트잇",
+        pos: { left: "4%", top: "42%" },
+        icon: "StickyNote",
+        directPuzzleId: null,
+        examine:
+          "구석 책상에 붙은 포스트잇 한 장.\n\n\"init_ 으로 시작하는 게 언제나 먼저다. 이름에 _queue 가 붙은 건 제일 마지막에 손댄 것. 나머지가 헷갈리면 각 파일 첫 줄 주석을 봐라 — 뭐 다음에 만들었는지 거기 적어놨다.\"",
+      },
     ],
-    locks: [
-      // TODO: Room1 lock 패턴 복사. needsClues는 2개 이상 권장.
-    ],
+
+    // 이 방은 자물쇠 층이 없다 — 사물 클릭이 곧 퍼즐이다.
+    locks: [],
+
     puzzles: [
-      // TODO: type 'bugfix' 위주. 예) while 무한루프, == vs =, 인덱스 경계, 잘못된 조건식.
+      {
+        id: "pz_init_config",
+        fileName: "init_config.py",
+        label: "설정 병합",
+        type: "output",
+        prompt:
+          "설정 기본값에 사용자 설정을 병합하고, 그 위에 프로파일을 한 번 더 얹는다. 이 코드의 출력값은?",
+        code: {
+          python:
+            "# module 1: 모든 설정의 출발점. 다른 모듈들은 이걸 먼저 부른 뒤에 올라온다.\n" +
+            "\n" +
+            "DEFAULTS = {\"retries\": 1, \"timeout\": 5, \"pool_size\": 2}\n" +
+            "\n" +
+            "\n" +
+            "def merge_config(base, override):\n" +
+            "    merged = dict(base)\n" +
+            "    for key, value in override.items():\n" +
+            "        if key in merged:\n" +
+            "            merged[key] = value\n" +
+            "        else:\n" +
+            "            merged.setdefault(key, value)\n" +
+            "    return merged\n" +
+            "\n" +
+            "\n" +
+            "def apply_profile(config, profile):\n" +
+            "    result = dict(config)\n" +
+            "    for key in profile:\n" +
+            "        result[key] = result.get(key, 0) + profile[key]\n" +
+            "    return result\n" +
+            "\n" +
+            "\n" +
+            "user_config = {\"retries\": 2, \"workers\": 4}\n" +
+            "staging_profile = {\"retries\": 1, \"pool_size\": 1}\n" +
+            "\n" +
+            "config = merge_config(DEFAULTS, user_config)\n" +
+            "config = apply_profile(config, staging_profile)\n" +
+            "\n" +
+            "print(config[\"retries\"])",
+        },
+        answers: { python: ["3"] },
+        hints: [
+          "merge_config 가 먼저 돌고, 그 결과에 apply_profile 이 한 번 더 얹힌다. 두 함수를 순서대로 따라가라.",
+          "merge_config 에서 retries 는 이미 있는 키라 override 값 2로 덮인다. workers 만 새 키로 추가된다.",
+          "apply_profile 은 덮어쓰지 않고 기존 값에 더한다. retries = 2 + 1.",
+        ],
+        order: 1,
+        reward: { position: 1, digit: "3" },
+      },
+      {
+        id: "pz_load_users",
+        fileName: "load_users.py",
+        label: "페이지 수집",
+        type: "bugfix",
+        prompt:
+          "유저를 페이지 단위로 모아 총 인원을 세야 하는데, 실행하면 영원히 끝나지 않는다. 어디가 잘못됐는지 찾아 머릿속으로 고친 뒤, 고친 코드가 출력할 숫자를 입력하라.",
+        code: {
+          python:
+            "# module 2: init_config 다음에 만들었다. 유저를 페이지 단위로 끌어온다.\n" +
+            "\n" +
+            "PAGES = {\n" +
+            "    1: [\"ann\", \"bob\", \"cat\"],\n" +
+            "    2: [\"dan\", \"eve\"],\n" +
+            "    3: [\"fay\", \"gus\"],\n" +
+            "    4: [],\n" +
+            "}\n" +
+            "\n" +
+            "\n" +
+            "def fetch_page(page):\n" +
+            "    return PAGES.get(page, [])\n" +
+            "\n" +
+            "\n" +
+            "def collect_users(page, seen):\n" +
+            "    users = fetch_page(page)\n" +
+            "    if not users:\n" +
+            "        return seen\n" +
+            "    seen = seen + users\n" +
+            "    return collect_users(page, seen)\n" +
+            "\n" +
+            "\n" +
+            "print(len(collect_users(1, [])))",
+        },
+        answers: { python: ["7"] },
+        hints: [
+          "재귀가 다음 단계로 넘어가려면 자기를 부를 때 인자가 달라져야 한다. 지금 이 함수는 무엇을 바꾸며 자기를 부르고 있나?",
+          "collect_users 는 같은 page 로 자기를 다시 부른다. 영원히 1페이지만 읽는다. page 가 앞으로 나아가야 4번 빈 페이지에서 멈춘다.",
+          "page + 1 로 고치면 1~3페이지가 모두 모인다. 3 + 2 + 2 명.",
+        ],
+        order: 2,
+        reward: { position: 2, digit: "7" },
+      },
+      {
+        id: "pz_process_logs",
+        fileName: "process_logs.py",
+        label: "로그 레벨 집계",
+        type: "output",
+        prompt:
+          "쌓인 로그의 레벨을 세어 '2번 이상 나온 레벨이 몇 종류인지' 출력한다. 이 코드의 출력값은?",
+        code: {
+          python:
+            "# module 3: user_loader 다음에 붙였다. 쌓인 로그를 레벨별로 센다.\n" +
+            "\n" +
+            "LOG_LINES = [\n" +
+            "    \"INFO  boot ok\",\n" +
+            "    \"WARN  pool low\",\n" +
+            "    \"ERROR db timeout\",\n" +
+            "    \"INFO  retry scheduled\",\n" +
+            "    \"ERROR db timeout\",\n" +
+            "    \"DEBUG cache warm\",\n" +
+            "]\n" +
+            "\n" +
+            "\n" +
+            "def make_counter():\n" +
+            "    counts = {}\n" +
+            "\n" +
+            "    def record(level):\n" +
+            "        counts[level] = counts.get(level, 0) + 1\n" +
+            "        return counts\n" +
+            "\n" +
+            "    return record\n" +
+            "\n" +
+            "\n" +
+            "def parse_level(line):\n" +
+            "    return line.split()[0]\n" +
+            "\n" +
+            "\n" +
+            "record = make_counter()\n" +
+            "table = {}\n" +
+            "for line in LOG_LINES:\n" +
+            "    table = record(parse_level(line))\n" +
+            "\n" +
+            "repeated = 0\n" +
+            "for level, n in table.items():\n" +
+            "    if n >= 2:\n" +
+            "        repeated += 1\n" +
+            "\n" +
+            "print(repeated)",
+        },
+        answers: { python: ["2"] },
+        hints: [
+          "make_counter 가 돌려주는 record 는 바깥의 counts 딕셔너리를 계속 기억한다(클로저). 호출할 때마다 같은 딕셔너리에 쌓인다.",
+          "각 줄의 첫 단어가 레벨이다. INFO, WARN, ERROR, INFO, ERROR, DEBUG 를 세어보라.",
+          "INFO 2회, ERROR 2회, WARN 1회, DEBUG 1회. 2회 이상인 레벨이 몇 '종류'인지 묻고 있다.",
+        ],
+        order: 3,
+        reward: { position: 3, digit: "2" },
+      },
+      {
+        id: "pz_cleanup_cache",
+        fileName: "cleanup_cache.py",
+        label: "캐시 정리",
+        type: "blank",
+        prompt:
+          "빈칸을 채우면 정상 동작한다. 빈칸을 채웠을 때 이 코드가 출력할 숫자를 입력하라.",
+        code: {
+          python:
+            "# module 4: 로그 분석 결과를 재활용하려고 캐시를 붙였다. process_logs 다음 순서.\n" +
+            "\n" +
+            "user_cache = {\n" +
+            "    \"u1\": {\"hits\": 5, \"stale\": False},\n" +
+            "    \"u2\": {\"hits\": 3, \"stale\": True},\n" +
+            "    \"u3\": {\"hits\": 9, \"stale\": False},\n" +
+            "    \"u4\": {\"hits\": 4, \"stale\": True},\n" +
+            "    \"u5\": {\"hits\": 1, \"stale\": False},\n" +
+            "}\n" +
+            "\n" +
+            "\n" +
+            "def evict_stale(cache):\n" +
+            "    return {k: v for k, v in cache.items() if not v[\"stale\"]}\n" +
+            "\n" +
+            "\n" +
+            "def total_hits(cache):\n" +
+            "    total = 0\n" +
+            "    for key in cache:\n" +
+            "        entry = cache[key]\n" +
+            "        total ____ entry[\"hits\"]\n" +
+            "    return total\n" +
+            "\n" +
+            "\n" +
+            "live = evict_stale(user_cache)\n" +
+            "print(total_hits(live) - 7)",
+        },
+        answers: { python: ["8"] },
+        hints: [
+          "evict_stale 이 먼저 stale 항목을 걸러낸다. total_hits 는 걸러지고 남은 것만 본다.",
+          "빈칸은 total 에 각 항목의 hits 를 누적하는 자리다. 살아남는 건 u1, u3, u5.",
+          "5 + 9 + 1 = 15. 마지막 줄에서 7을 뺀다.",
+        ],
+        order: 4,
+        reward: { position: 4, digit: "8" },
+      },
+      {
+        id: "pz_dispatch_queue",
+        fileName: "dispatch_queue.py",
+        label: "큐 디스패치",
+        type: "bugfix",
+        prompt:
+          "우선순위가 높은 작업부터 처리해야 하는데 정렬이 반대로 되어 있다. 머릿속으로 고친 뒤, 고친 코드가 출력할 숫자를 입력하라.",
+        code: {
+          python:
+            "# module 5: 큐 시스템의 일부. 이 방에서 가장 마지막에 손댄 모듈이다.\n" +
+            "\n" +
+            "TASKS = [\n" +
+            "    {\"name\": \"backup\", \"priority\": 2, \"retries\": 0},\n" +
+            "    {\"name\": \"reindex\", \"priority\": 5, \"retries\": 1},\n" +
+            "    {\"name\": \"purge\", \"priority\": 1, \"retries\": 0},\n" +
+            "    {\"name\": \"report\", \"priority\": 4, \"retries\": 2},\n" +
+            "]\n" +
+            "\n" +
+            "\n" +
+            "def sort_by_priority(tasks):\n" +
+            "    return sorted(tasks, key=lambda t: t[\"priority\"])\n" +
+            "\n" +
+            "\n" +
+            "def dispatch(queue, budget, done):\n" +
+            "    if not queue or budget <= 0:\n" +
+            "        return done\n" +
+            "    task = queue[0]\n" +
+            "    cost = task[\"priority\"] - task[\"retries\"]\n" +
+            "    if cost > budget:\n" +
+            "        return dispatch(queue[1:], budget, done)\n" +
+            "    done = done + [task[\"name\"]]\n" +
+            "    return dispatch(queue[1:], budget - cost, done)\n" +
+            "\n" +
+            "\n" +
+            "ordered = sort_by_priority(TASKS)\n" +
+            "finished = dispatch(ordered, 6, [])\n" +
+            "print(len(finished) + 3)",
+        },
+        answers: { python: ["5"] },
+        hints: [
+          "우선순위 큐인데 낮은 우선순위부터 꺼내고 있다. 큐가 처리해야 할 순서가 맞는지 sorted 를 보라.",
+          "sorted 에 reverse=True 를 붙여 높은 우선순위부터 꺼내야 한다. 각 작업의 비용은 priority - retries 다.",
+          "고치면 reindex(비용 4), report(비용 2)까지 예산 6을 다 쓰고 멈춘다. 처리한 2개 + 3.",
+        ],
+        order: 5,
+        reward: { position: 5, digit: "5" },
+      },
     ],
   },
 
