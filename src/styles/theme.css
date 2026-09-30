@@ -374,10 +374,23 @@ body { background: #0c0f14; }
   display: flex; gap: 8px; align-items: flex-start; line-height: 1.5;
 }
 
+/* 파일명 탭 — 코드 블록 바로 위, 에디터 탭처럼 붙는다 */
+.de-filetab {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--cyan);
+  background: rgba(54,224,196,.08);
+  border: 1px solid var(--cyan-dim); border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 6px 12px;
+}
+.de-filetab + .de-code {
+  border-top-left-radius: 0; border-top-right-radius: 0;
+}
+
 /* code block */
 .de-code {
   background: #0a0e13; border: 1px solid var(--line); border-radius: 11px;
-  padding: 14px 16px; font-size: 13.5px; line-height: 1.7; overflow-x: auto;
+  padding: 14px 16px; font-size: 13px; line-height: 1.7; overflow-x: hidden;
   color: #d7e2ee;
 }
 .de-code-line { display: block; white-space: pre; }

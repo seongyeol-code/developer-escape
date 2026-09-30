@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Check, AlertTriangle, Lightbulb } from 'lucide-react';
+import { X, Check, AlertTriangle, Lightbulb, FileCode } from 'lucide-react';
 import { isCorrect } from '../data/content.js';
 import CodeBlock from './CodeBlock.jsx';
 
@@ -37,7 +37,7 @@ export default function PuzzleModal({ puzzle, room, language, solved, hintLevel,
 
   return (
     <div className="de-overlay" onClick={onClose}>
-      <div className="de-modal" onClick={e => e.stopPropagation()}>
+      <div className="de-modal" style={{ maxWidth: 900 }} onClick={e => e.stopPropagation()}>
         <div className="de-mhead">
           <div className="mt">
             <span className="typ">{TYPE_LABELS[puzzle.type] || puzzle.type}</span>
@@ -48,6 +48,12 @@ export default function PuzzleModal({ puzzle, room, language, solved, hintLevel,
 
         <div className="de-mbody">
           <p className="de-prompt">{puzzle.prompt}</p>
+          {puzzle.fileName && (
+            <div className="de-filetab de-mono">
+              <FileCode size={13} />
+              {puzzle.fileName}
+            </div>
+          )}
           <CodeBlock code={puzzle.code[language]} type={puzzle.type} />
 
           {isSolved ? (
