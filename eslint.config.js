@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', '_reference']), // _reference: 초기 프로토타입 원본(참조용, 빌드 제외)
   {
     files: ['**/*.{js,jsx}'],
     extends: [

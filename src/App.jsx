@@ -1,5 +1,5 @@
 import { useReducer } from 'react';
-import { Check, AlertTriangle } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { ROOMS, escapeCodeOf } from './data/content.js';
 import { gameReducer, makeInitialState } from './state/gameReducer.js';
 import StartScreen from './components/StartScreen.jsx';

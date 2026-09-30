@@ -17,7 +17,7 @@ export default function Room({ room, state, dispatch }) {
   const [introDone, setIntroDone] = useState(false);
   const [ripple, setRipple]       = useState(null);
 
-  const { discovered, examined, unlockedLocks, revealedPuzzles, solvedPuzzles, hintLevel, language } = state;
+  const { discovered, examined, unlockedLocks, solvedPuzzles, hintLevel, language } = state;
 
   // 방 전환 시 로컬 UI state 리셋은 App이 <Room key={room.id}>로 리마운트해서 보장한다.
 
