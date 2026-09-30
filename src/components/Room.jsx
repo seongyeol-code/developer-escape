@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { keypadHotspotFor } from '../data/content.js';
+import { escapeHotspotFor } from '../data/content.js';
 import Hotspot from './Hotspot.jsx';
 import ObjectHotspot from './ObjectHotspot.jsx';
 import ExamineModal from './ExamineModal.jsx';
@@ -58,6 +58,8 @@ export default function Room({ room, state, dispatch }) {
   const lockClass = lock => unlockedLocks.has(lock.id) ? 'lock-unlocked' : 'lock-locked';
 
   // ── active data ────────────────────────────────────────────────────────────
+
+  const escape = escapeHotspotFor(room);
 
   const activeObject = examining ? room.objects.find(o => o.id === examining) : null;
   const activeLock   = lockingId ? room.locks.find(l => l.id === lockingId)   : null;
@@ -122,9 +124,9 @@ export default function Room({ room, state, dispatch }) {
               />
             ))}
 
-            {/* keypad hotspot — 실제 이미지로 렌더링 */}
+            {/* 탈출 인터페이스 hotspot — 종류는 room.escape.kind (현재 keypad) */}
             <Hotspot
-              data={keypadHotspotFor(room.id)}
+              data={escape}
               stateClass="pad-hotspot"
               onClick={() => setPadOpen(true)}
             />
@@ -185,7 +187,7 @@ export default function Room({ room, state, dispatch }) {
         />
       )}
 
-      {padOpen && (
+      {padOpen && escape.kind === 'keypad' && (
         <Keypad
           room={room}
           dispatch={dispatch}

@@ -57,11 +57,17 @@
  * @property {string} intro                  // 입장 시 내레이션
  * @property {boolean} hasLocks              // false면 자물쇠 층 없음 → 사물 클릭이 곧 퍼즐(Room2형)
  * @property {string[]} orderHintObjects     // 자리 '순서'를 알려주는 GameObject id들. 없으면 빈 배열.
+ * @property {EscapeConfig} [escape]         // 탈출 인터페이스. 생략 시 GAME.defaultEscapeKind + 기본 위치.
  * @property {boolean} [hidesOrder]          // true면 퍼즐 성공 메시지에서 전자패드 자리 번호를 감춘다.
  *                                           // (순서 자체가 추론 대상인 방에서 정답 화면이 힌트를 흘리지 않도록). 기본 false.
  * @property {GameObject[]} objects
  * @property {Lock[]} locks
  * @property {Puzzle[]} puzzles
+ *
+ * @typedef {Object} EscapeConfig
+ * @property {"keypad"} [kind]              // GAME.escapeKinds의 키
+ * @property {{left:string, top:string}} [pos]
+ * @property {{left:string}} [posMobile]     // 900px 이하 전용. 생략 시 pos
  */
 
 export const GAME = {
@@ -74,23 +80,19 @@ export const GAME = {
     { id: "java",   label: "Java",   available: false },
   ], // MVP는 python만 활성
   defaultLanguage: "python",
-  // 모든 방에 공통으로 등장하는 고정 UI 요소 — 방마다 반복 정의하지 않고 여기 한 곳에서 관리
-  keypadHotspot: {
-    id: "keypad",
-    label: "탈출 패드",
-    defaultPos: { left: "3.55%", top: "32%" },
-    // 900px 이하(모바일 가로)에서 벽 원목 기둥에 맞춘 left 오버라이드. top은 breakpoint 무관하게 고정.
-    defaultPosMobile: { left: "5%" },
-    // 방마다 배경 사진 속 벽 구조가 달라 키패드가 다른 자리에 있어야 할 때만 여기 추가.
-    // 명시 안 하면 defaultPos/defaultPosMobile로 폴백.
-    perRoom: {
-      serverroom: {
-        pos: { left: "78%", top: "60%" }, // 오른쪽 뒷벽 앰버등 아래 벽면 여백
-      },
+  // 탈출 인터페이스 종류. 방은 room.escape.kind로 하나를 고르고, 생략하면 defaultEscapeKind.
+  escapeKinds: {
+    keypad: {
+      label: "탈출 패드",
+      renderAs: "image",
+      image: "/assets/objects/keypad.png",
+      // 방이 escape.pos를 주지 않을 때의 위치 (Room 1 손 튜닝 값 — 임의 변경 금지)
+      defaultPos: { left: "3.55%", top: "32%" },
+      // 900px 이하(모바일 가로)에서 벽 원목 기둥에 맞춘 left 오버라이드. top은 breakpoint 무관하게 고정.
+      defaultPosMobile: { left: "5%" },
     },
-    renderAs: "image",
-    image: "/assets/objects/keypad.png",
   },
+  defaultEscapeKind: "keypad",
   premise:
     "검증 없이 AI를 맹신한 개발자. AI의 잘못된 정보가 모든 시스템에 버그를 심어 문이 잠겼다. " +
     "퇴근도 잠도 없다. 그런데 — 과거의 내가 '미래의 나를 위해 단서를 문제로 숨겨뒀다'는 " +
@@ -309,6 +311,9 @@ export const ROOMS = [
     hasLocks: false,
     orderHintObjects: ["obj_flow_whiteboard", "obj_rack_memo"],
     hidesOrder: true, // 자리 순서 자체가 추론 대상이라 정답 메시지에 "n번째 자리"를 노출하지 않는다.
+    escape: {
+      pos: { left: "78%", top: "60%" }, // 오른쪽 뒷벽 앰버등 아래 벽면 여백
+    },
     intro:
       "쿨링팬이 멈춘 서버실. 여긴 자물쇠가 없다. 각 시스템에서 돌아가던 프로그램들이 멈춰 있고, " +
       "각 프로그램의 마지막 실행 결과가 탈출 코드 한 자리다. 자리 순서는... 내가 이 시스템들을 만든 " +
@@ -655,19 +660,24 @@ export const ROOMS = [
 ];
 
 /**
- * 방 id에 맞는 키패드 hotspot 데이터를 해석해 Hotspot 컴포넌트가 그대로 쓸 수 있는 모양으로 반환.
- * perRoom에 해당 방 오버라이드가 있으면 그걸, 없으면 defaultPos/defaultPosMobile로 폴백한다.
+ * 방의 탈출 인터페이스를 Hotspot/모달이 그대로 쓸 수 있는 모양으로 해석한다.
+ * - kind: room.escape.kind ?? GAME.defaultEscapeKind
+ * - pos: room.escape.pos ?? 종류별 defaultPos
+ * - posMobile: 방이 자기 pos를 주면 그 방 값(escape.posMobile ?? escape.pos)만 쓴다.
+ *   다른 방(Room 1)에 맞춘 모바일 튜닝값으로 폴백하면 엉뚱한 벽으로 튄다.
  */
-export function keypadHotspotFor(roomId) {
-  const kp = GAME.keypadHotspot;
-  const override = kp.perRoom?.[roomId];
+export function escapeHotspotFor(room) {
+  const esc = room.escape ?? {};
+  const kind = esc.kind ?? GAME.defaultEscapeKind;
+  const def = GAME.escapeKinds[kind];
   return {
-    id: kp.id,
-    label: kp.label,
-    pos: override?.pos ?? kp.defaultPos,
-    posMobile: override?.posMobile ?? kp.defaultPosMobile,
-    renderAs: kp.renderAs,
-    image: kp.image,
+    id: kind,
+    kind,
+    label: def.label,
+    renderAs: def.renderAs,
+    image: def.image,
+    pos: esc.pos ?? def.defaultPos,
+    posMobile: esc.pos ? (esc.posMobile ?? esc.pos) : (def.defaultPosMobile ?? def.defaultPos),
   };
 }
 
