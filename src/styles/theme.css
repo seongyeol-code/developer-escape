@@ -17,6 +17,8 @@ body { background: #0c0f14; }
   --alert: #ff5a4d;
   --alert-dim: #6e2b27;
   --amber: #ffb454;
+  --violet: #b98cff;      /* AI 코어 (Room 3) */
+  --violet-dim: #4a3570;
   /* 방 배경 원본 해상도. hotspot의 left/top(%)과 hit 크기는 전부 이 이미지 좌표계 기준이다.
      배경을 새로 만들면 같은 해상도(1376x768)로 맞출 것 — scripts/check-content.mjs가 검사한다. */
   --img-w: 1376;
@@ -546,6 +548,33 @@ body { background: #0c0f14; }
   box-sizing: border-box;
 }
 .de-input:focus { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+/* ── AI 응답 패널 (Room 3 검증 퍼즐) ── */
+.ai-panel {
+  margin: 14px 0 12px; padding: 12px 14px;
+  background: rgba(185,140,255,.06); border: 1px solid var(--violet-dim);
+  border-left: 3px solid var(--violet); border-radius: 8px;
+}
+.ai-panel.ai-refuted { border-left-color: var(--alert); }
+.ai-head {
+  display: flex; align-items: center; gap: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .1em; color: var(--violet);
+}
+.ai-conf { margin-left: auto; color: #d9c4ff; letter-spacing: 0; }
+.ai-claim { margin: 8px 0 6px; color: #ece3ff; font-size: 14px; }
+.ai-claim b { color: var(--violet); font-family: 'JetBrains Mono', monospace; font-size: 16px; }
+.ai-reason { margin: 0; padding-left: 20px; color: #cbbfe0; font-size: 13px; line-height: 1.65; }
+.ai-verdict { margin-top: 8px; font-size: 13px; font-weight: 600; }
+.ai-verdict.right { color: var(--cyan); }
+.ai-verdict.wrong { color: #ffb3ab; }
+.de-btn-ai {
+  width: auto; display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(185,140,255,.1); color: #d9c4ff; border: 1px solid var(--violet-dim);
+  padding: 11px 18px; font-size: 14px;
+}
+.de-btn-ai:hover { background: rgba(185,140,255,.2); }
+.de-trust-counter { font-size: 12px; color: var(--muted); margin-right: 14px; }
+.de-trust-counter b { color: var(--violet); }
+
 .de-feedback {
   margin-top: 12px; font-size: 13.5px; padding: 11px 13px; border-radius: 9px;
   display: flex; gap: 9px; align-items: flex-start; line-height: 1.5;

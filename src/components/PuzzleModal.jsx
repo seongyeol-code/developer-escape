@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { X, Check, AlertTriangle, Lightbulb, FileCode } from 'lucide-react';
-import { isCorrect } from '../data/content.js';
+import { X, Check, AlertTriangle, Lightbulb, FileCode, Bot } from 'lucide-react';
+import { isCorrect, escapeHotspotFor } from '../data/content.js';
 import CodeBlock from './CodeBlock.jsx';
 
 const TYPE_LABELS = {
@@ -19,8 +19,12 @@ const PLACEHOLDERS = {
 };
 const DEFAULT_FORMAT = { output: 'output', blank: 'code', bugfix: 'code' };
 
-export default function PuzzleModal({ puzzle, room, scene, language, solved, hintLevel, dispatch, onClose }) {
+export default function PuzzleModal({ puzzle, room, scene, language, solved, hintLevel, blindTrust, dispatch, onClose }) {
   const format = puzzle.answerFormat ?? DEFAULT_FORMAT[puzzle.type];
+  const ai = puzzle.ai ?? null;
+  // AI 답이 맞는지는 데이터에 적지 않고 정답 목록과 비교해 파생한다
+  const aiRight = ai ? isCorrect(ai.claim, puzzle.answers[language]) : false;
+  const trustedWrong = ai ? blindTrust.has(puzzle.id) : false;
   const [input, setInput] = useState('');
   const [feedback, setFeedback] = useState(null);
   const inputRef = useRef(null);
@@ -34,15 +38,31 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
   const currentHints = hintLevel[puzzle.id] || 0;
   const hidesOrder = room?.hidesOrder === true;
 
-  const solvedPrefix = hidesOrder ? '얻은 숫자: ' : `전자패드 ${puzzle.reward.position}번째 자리: `;
+  const slotLabel = escapeHotspotFor(room).slotLabel;
+  const solvedPrefix = hidesOrder ? '얻은 숫자: ' : `${slotLabel} ${puzzle.reward.position}번째 자리: `;
   const solvedMsgPlain = `${solvedPrefix}${puzzle.reward.digit}`;
 
   const submit = () => {
     if (isCorrect(input, puzzle.answers[language])) {
       dispatch({ type: 'SOLVE_PUZZLE', puzzleId: puzzle.id });
       setFeedback({ type: 'ok', msg: `정답이다. ${solvedMsgPlain}` });
+    } else if (ai && !aiRight && isCorrect(input, [ai.claim])) {
+      // 틀린 AI 답을 손으로 옮겨 적은 것도 맹신이다
+      dispatch({ type: 'BLIND_TRUST', key: puzzle.id });
+      setFeedback({ type: 'err', msg: 'AI 답과 똑같은 값이다. 근거를 한 줄씩 직접 따라가 봤나?' });
     } else {
       setFeedback({ type: 'err', msg: '코드가 시스템에 거부된다. 다시 확인하거나 힌트를 펼쳐라.' });
+    }
+  };
+
+  // [AI 답 승인]: 검증했다고 판단했을 때의 지름길. 틀린 답을 승인하면 맹신으로 기록하고 버튼을 닫는다.
+  const approve = () => {
+    if (aiRight) {
+      dispatch({ type: 'SOLVE_PUZZLE', puzzleId: puzzle.id });
+      setFeedback({ type: 'ok', msg: `검증 완료 — AI 답을 승인했다. ${solvedMsgPlain}` });
+    } else {
+      dispatch({ type: 'BLIND_TRUST', key: puzzle.id });
+      setFeedback({ type: 'err', msg: 'AI 답을 그대로 적용했더니 테스트가 깨졌다. 근거 어딘가가 틀렸다 — 직접 따라가 봐라.' });
     }
   };
 
@@ -51,7 +71,7 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
       <div className="de-modal" style={{ maxWidth: 900 }} onClick={e => e.stopPropagation()}>
         <div className="de-mhead">
           <div className="mt">
-            <span className="typ">{TYPE_LABELS[puzzle.type] || puzzle.type}</span>
+            <span className="typ">{ai ? 'AI 답 검증' : (TYPE_LABELS[puzzle.type] || puzzle.type)}</span>
             {puzzle.label}
           </div>
           <button className="de-x" onClick={onClose} aria-label="닫기"><X size={18} /></button>
@@ -68,6 +88,29 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
           )}
           <CodeBlock code={puzzle.code[language]} type={puzzle.type} />
 
+          {ai && (
+            <div className={`ai-panel${trustedWrong ? ' ai-refuted' : ''}`}>
+              <div className="ai-head">
+                <Bot size={15} />
+                <span>AI CORE</span>
+                <span className="ai-conf">확신도 {ai.confidence}%</span>
+              </div>
+              <p className="ai-claim">이 코드의 출력은 <b>{ai.claim}</b> 입니다.</p>
+              <ol className="ai-reason">
+                {ai.reasoning.map((r, i) => <li key={i}>{r}</li>)}
+              </ol>
+              {isSolved ? (
+                <p className={`ai-verdict ${aiRight ? 'right' : 'wrong'}`}>
+                  {aiRight
+                    ? '검증 결과: AI 답이 맞았다.'
+                    : `검증 결과: AI 답은 틀렸다. 실제 출력은 ${puzzle.answers[language][0]}.`}
+                </p>
+              ) : trustedWrong && (
+                <p className="ai-verdict wrong">승인했다가 실패한 답 — 근거 어딘가에 오류가 있다.</p>
+              )}
+            </div>
+          )}
+
           {isSolved ? (
             <div className="de-feedback ok">
               <Check size={16} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -77,7 +120,7 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
             <>
               <input
                 className="de-input de-mono"
-                placeholder={PLACEHOLDERS[`${puzzle.type}:${format}`]}
+                placeholder={ai ? '직접 검증한 출력값 입력…' : PLACEHOLDERS[`${puzzle.type}:${format}`]}
                 value={input}
                 onChange={e => { setInput(e.target.value); setFeedback(null); }}
                 onKeyDown={e => e.key === 'Enter' && submit()}
@@ -117,6 +160,12 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
             </button>
           )}
           <span className="grow" />
+          {!isSolved && ai && !trustedWrong && (
+            <button className="de-btn de-btn-ai" onClick={approve}>
+              <Bot size={15} />
+              AI 답 승인
+            </button>
+          )}
           {isSolved ? (
             <button className="de-btn de-btn-ghost" onClick={onClose}>닫기</button>
           ) : (

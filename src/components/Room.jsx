@@ -61,6 +61,7 @@ export default function Room({ room, state, dispatch }) {
   // ── active data ────────────────────────────────────────────────────────────
 
   const escape = escapeHotspotFor(room);
+  const hasAiPuzzles = room.puzzles.some(p => p.ai);
 
   const activeObject = examining ? room.objects.find(o => o.id === examining) : null;
   const activeLock   = lockingId ? room.locks.find(l => l.id === lockingId)   : null;
@@ -83,6 +84,11 @@ export default function Room({ room, state, dispatch }) {
           <span className="de-clue-counter">
             숨은 단서 <b>{discoveredCount}</b> / {totalObjects}
           </span>
+          {hasAiPuzzles && (
+            <span className="de-trust-counter" title="AI의 틀린 답을 검증 없이 받아들인 횟수">
+              AI 맹신 <b>{state.blindTrust.size}</b>
+            </span>
+          )}
           <div className="de-progress">
             해결한 코드 <b>{solvedCount}</b> / {totalPuzzles}
           </div>
@@ -183,6 +189,7 @@ export default function Room({ room, state, dispatch }) {
           language={language}
           solved={solvedPuzzles}
           hintLevel={hintLevel}
+          blindTrust={state.blindTrust}
           dispatch={dispatch}
           onClose={() => setPuzzleId(null)}
         />

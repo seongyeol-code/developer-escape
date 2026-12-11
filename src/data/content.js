@@ -48,6 +48,14 @@
  *                                           // Room2처럼 고친 뒤 출력값을 묻는 bugfix/blank는 "output".
  * @property {string} [fileName]             // 파일명 스타일 이름(예: "init_config.py").
  *                                           // Room2형에서 '만든 순서'를 추론하게 하는 단서.
+ * @property {AiClaim} [ai]                  // AI 코어가 내놓은 답(Room3형). 있으면 퍼즐 모달에 AI 응답 패널과
+ *                                           // [AI 답 승인] 버튼이 붙는다.
+ *
+ * @typedef {Object} AiClaim
+ * @property {string} claim                  // AI가 주장하는 출력값. 맞는지 여부는 answers와 비교해 '파생'한다 —
+ *                                           // 별도의 정오 플래그를 두지 않는다(두 값이 어긋날 수 있으므로).
+ * @property {number} confidence             // 표시용 확신도(%). 틀린 답도 똑같이 높게 — 그게 이 방의 주제다.
+ * @property {string[]} reasoning            // AI의 근거, 한 줄씩. 틀린 답이면 이 중 어딘가가 틀렸다.
  *
  * @typedef {Object} Room
  * @property {string} id
@@ -88,6 +96,7 @@ export const GAME = {
   escapeKinds: {
     keypad: {
       label: "탈출 패드",
+      slotLabel: "전자패드", // 퍼즐 정답 메시지의 'OO n번째 자리'
       renderAs: "image",
       image: "/assets/objects/keypad.png",
       // 방이 escape.pos를 주지 않을 때의 위치 (Room 1 손 튜닝 값 — 임의 변경 금지)
@@ -98,6 +107,7 @@ export const GAME = {
     console: {
       label: "관리자 콘솔",
       renderAs: "console", // 벽걸이 단말기 — 이미지 에셋 없이 CSS로 그린다
+      slotLabel: "오버라이드 코드",
       // 터미널 모달 상단 문구. {len} = 탈출 코드 자릿수
       terminal: {
         title: "srv-room-01 · admin console",
@@ -696,6 +706,7 @@ export function escapeHotspotFor(room) {
     renderAs: def.renderAs,
     image: def.image,
     terminal: def.terminal,
+    slotLabel: def.slotLabel,
     pos: esc.pos ?? def.defaultPos,
     posMobile: esc.pos ? (esc.posMobile ?? esc.pos) : (def.defaultPosMobile ?? def.defaultPos),
     requiresAllSolved: esc.requiresAllSolved === true,

@@ -19,6 +19,9 @@ export function makeInitialState() {
     hintLevel: {},
     roomCleared: new Set(),
     escapeGuard: initialEscapeGuard(),
+    // AI의 틀린 답을 검증 없이 받아들인 기록 (퍼즐 id 또는 'escape:<roomId>', 한 곳당 1회).
+    // 방을 넘어가도 유지 → 엔딩에서 '맹신 횟수'로 보여준다. RESET에서만 초기화.
+    blindTrust: new Set(),
   };
 }
 
@@ -103,6 +106,10 @@ export function gameReducer(state, action) {
         escapeGuard: initialEscapeGuard(),
       };
     }
+
+    case 'BLIND_TRUST':
+      if (state.blindTrust.has(action.key)) return state;
+      return { ...state, blindTrust: new Set([...state.blindTrust, action.key]) };
 
     case 'RESET':
       return makeInitialState();
