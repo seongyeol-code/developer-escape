@@ -142,6 +142,19 @@ export const GAME = {
     },
   },
   defaultEscapeKind: "keypad",
+  // 탈출 성공 화면. {codes} = 방별 탈출 코드, {n} = AI 맹신 횟수, {traps} = 틀린 AI 답의 총수
+  ending: {
+    eyebrow: "탈출 성공",
+    title: "문이 열렸다.",
+    body: "망가진 시스템의 버그를 전부 디버깅해 코드 {codes}를 완성하고, 무사히 방을 빠져나왔다.",
+    closing: "다음엔 — AI가 뱉은 답을 한 번 더 검증할 것.", // AI 검증 퍼즐이 하나도 없을 때
+    // AI 맹신 횟수별 마지막 한 줄: n 이상인 min 중 가장 큰 구간을 쓴다. tone = 글자색(good/warn/bad)
+    verdicts: [
+      { min: 0, tone: "good", text: "AI 맹신 0회. AI가 자신 있게 내민 틀린 답 {traps}개를 하나도 그냥 믿지 않았다. — 검증하는 개발자." },
+      { min: 1, tone: "warn", text: "AI 맹신 {n}회 (틀린 답 {traps}개 중). 빠져나오긴 했다. 다음엔 근거부터 한 줄씩 따라가 볼 것." },
+      { min: 3, tone: "bad", text: "AI 맹신 {n}회 (틀린 답 {traps}개 중). 문은 열렸지만 — 갇혔던 이유를 또 반복할 뻔했다." },
+    ],
+  },
   premise:
     "검증 없이 AI를 맹신한 개발자. AI의 잘못된 정보가 모든 시스템에 버그를 심어 문이 잠겼다. " +
     "퇴근도 잠도 없다. 그런데 — 과거의 내가 '미래의 나를 위해 단서를 문제로 숨겨뒀다'는 " +
@@ -764,6 +777,17 @@ export function escapeCodeOf(room) {
 
 /** 채점용 정규화: 앞뒤 공백 제거 + 내부 공백 1칸 + 소문자 */
 export const normalize = (s) => (s || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * 맹신할 수 있었던 '틀린 AI 답'의 총수: ai.claim이 오답인 퍼즐 + aiSuggestion 함정이 있는 방.
+ * 엔딩의 {traps}. 정오는 answers와 비교해 파생한다.
+ */
+export function aiTrapCount(language) {
+  return ROOMS.reduce((sum, room) => {
+    const wrongClaims = room.puzzles.filter(p => p.ai && !isCorrect(p.ai.claim, p.answers[language])).length;
+    return sum + wrongClaims + (room.escape?.aiSuggestion ? 1 : 0);
+  }, 0);
+}
 
 /** 정답 판정 (단서 잠물쇠 / 퍼즐 공용) */
 export function isCorrect(input, answers) {

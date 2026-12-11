@@ -720,6 +720,9 @@ body { background: #0c0f14; }
   letter-spacing: -.02em;
 }
 .de-win p { color: #cdd6e0; line-height: 1.7; margin: 18px 0 28px; }
+.de-verdict.good { color: var(--cyan); }
+.de-verdict.warn { color: var(--amber); }
+.de-verdict.bad  { color: #ffb3ab; }
 
 /* ── responsive ─────────────────────────────────────── */
 @media (max-width: 560px) {
