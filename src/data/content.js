@@ -708,20 +708,301 @@ export const ROOMS = [
   //  권장: 추론도 더 복잡하게(3단 추론), 마지막 방답게 종합적인 버그.
   // =======================================================================
   {
+    // ── Room 3: AI 코어 — AI 답 검증 ─────────────────────────────────────
+    //  사물 = 퍼즐(Room 2형) + 각 퍼즐에 AI 코어의 답(ai.claim)과 근거가 붙는다.
+    //  AI 답 5개 중 3개는 근거 어딘가가 틀렸고(stairs·grid·tree), 2개는 맞다(latency·jobs).
+    //  "다 믿지도, 다 의심하지도" 못 하게 하는 것이 설계 의도. 정오는 answers와 비교해 파생.
+    //  탈출 코드: 3 0 2 3 4  /  AI 제안 코드(함정): 3 2 2 9 8
+    //  ⚠️ 배경 room-aicore.jpg는 임시 이미지. 최종 배경을 만든 뒤 좌표를 다시 튜닝할 것.
     id: "aicore",
     name: "AI 코어",
-    theme: "상급 · 재귀 / 자료구조 / 알고리즘 버그",
+    theme: "상급 · 재귀 / 자료구조 / 알고리즘 — AI 답 검증",
     order: 3,
+    hasLocks: false,
+    orderHintObjects: [],
+    escape: {
+      kind: "core",
+      pos: { left: "50%", top: "40%" }, // 방 한가운데 코어 (임시 좌표)
+      requiresAllSolved: true,
+      lockout: { maxFailures: 3, seconds: [15, 30, 60] },
+      aiSuggestion: true, // 터미널에서 AI가 자기 계산 코드(32298)를 권한다 — 함정
+    },
     intro:
-      "모든 버그의 진원지, AI 코어. 여기만 통과하면 바깥이다. 마지막까지 방심하지 말라.",
+      "문이 열리자 낮은 웅웅거림. 방 한가운데 AI 코어가 보랏빛으로 맥동한다 — 내가 검증 없이 믿었던 바로 그 녀석이다. " +
+      "코어가 친절하게 말을 건다. \"모든 답은 이미 계산해 두었습니다. 확인할 필요 없어요.\" " +
+      "출구를 여는 것도 이 코어다. 이번만큼은, 믿기 전에 확인한다.",
+
     objects: [
-      // TODO
+      {
+        id: "obj_core_latency",
+        label: "지연시간 모니터",
+        pos: { left: "14%", top: "28%" },
+        icon: "Activity",
+        directPuzzleId: "pz_core_latency",
+        examine:
+          "코어 왼쪽 위의 지연시간 모니터. 화면 구석에 AI 코어의 답이 확신도와 함께 떠 있다.",
+      },
+      {
+        id: "obj_core_stairs",
+        label: "캐시 노드",
+        pos: { left: "24%", top: "72%" },
+        icon: "Database",
+        directPuzzleId: "pz_core_stairs",
+        examine:
+          "바닥 쪽 캐시 노드. AI가 \"확인할 필요 없습니다\"라고 찍어 둔 숫자가 깜빡인다.",
+      },
+      {
+        id: "obj_core_jobs",
+        label: "작업 큐 스케줄러",
+        pos: { left: "86%", top: "28%" },
+        icon: "ListOrdered",
+        directPuzzleId: "pz_core_jobs",
+        examine:
+          "오른쪽 위 작업 큐 스케줄러. AI 코어가 꺼낼 순서를 이미 정해 두었다고 말한다.",
+      },
+      {
+        id: "obj_core_grid",
+        label: "격자 스캐너",
+        pos: { left: "76%", top: "72%" },
+        icon: "Grid3x3",
+        directPuzzleId: "pz_core_grid",
+        examine:
+          "격자 스캐너. 지도 화면 일부가 어둡게 꺼져 있다. AI는 \"스캔 완료\"라고 보고한다.",
+      },
+      {
+        id: "obj_core_tree",
+        label: "모듈 트리 탐색기",
+        pos: { left: "50%", top: "82%" },
+        icon: "GitBranch",
+        directPuzzleId: "pz_core_tree",
+        examine:
+          "코어 바로 아래의 모듈 트리 탐색기. 같은 목록을 두 번 뽑았다는 로그가 남아 있다.",
+      },
+      {
+        id: "obj_core_note",
+        label: "과거의 내 메모",
+        pos: { left: "36%", top: "58%" },
+        icon: "StickyNote",
+        directPuzzleId: null,
+        examine:
+          "모니터 테두리에 붙은 메모. 내 글씨다.\n\n\"코어는 답을 준다. 맞을 때도 있다. 문제는 틀릴 때도 똑같이 확신한다는 것. 근거를 한 줄씩 직접 따라가라. 맞으면 승인, 틀렸으면 네 손으로 고쳐라. 다 믿지도, 다 의심하지도 마라.\"",
+      },
     ],
-    locks: [
-      // TODO
-    ],
+
+    locks: [],
+
     puzzles: [
-      // TODO: 재귀 base case 누락, 스택 pop 순서, 정렬 비교 연산자 반전 등.
+      {
+        id: "pz_core_latency",
+        fileName: "latency_index.py",
+        label: "지연시간 인덱스",
+        type: "output",
+        prompt:
+          "지연시간 로그에서 8이 처음 나오는 위치와 3이 처음 나오는 위치의 차이를 구한다. 이 코드의 출력값은?",
+        code: {
+          python:
+            "# AI 코어가 짜 준 지연시간 인덱서.\n" +
+            "\n" +
+            "def lower_bound(arr, x):\n" +
+            "    lo, hi = 0, len(arr)\n" +
+            "    while lo < hi:\n" +
+            "        mid = (lo + hi) // 2\n" +
+            "        if arr[mid] < x:\n" +
+            "            lo = mid + 1\n" +
+            "        else:\n" +
+            "            hi = mid\n" +
+            "    return lo\n" +
+            "\n" +
+            "latency = [2, 3, 3, 5, 8, 8, 8, 13]\n" +
+            "print(lower_bound(latency, 8) - lower_bound(latency, 3))",
+        },
+        answers: { python: ["3"] },
+        ai: {
+          claim: "3",
+          confidence: 96,
+          reasoning: [
+            "lower_bound는 x 이상인 값이 처음 나오는 인덱스를 돌려준다.",
+            "8이 처음 나오는 인덱스는 4다.",
+            "3이 처음 나오는 인덱스는 1이다.",
+            "4 - 1 = 3.",
+          ],
+        },
+        hints: [
+          "lower_bound(arr, x) = arr에서 x 이상인 값이 처음 나오는 위치.",
+          "8은 인덱스 4부터, 3은 인덱스 1부터 시작한다.",
+          "AI 근거를 한 줄씩 따라가면 전부 맞다. 4 - 1 = 3 — 승인해도 된다.",
+        ],
+        reward: { position: 1, digit: "3" },
+      },
+      {
+        id: "pz_core_stairs",
+        fileName: "stair_cache.py",
+        label: "계단 캐시",
+        type: "output",
+        prompt:
+          "계단을 한 번에 최대 max_step칸씩 오르는 경우의 수를 캐시로 계산한다. 이 코드의 출력값은?",
+        code: {
+          python:
+            "# AI 코어가 \"캐시를 붙이면 빨라집니다\"라며 짜 준 코드.\n" +
+            "\n" +
+            "def ways(n, max_step, memo={}):\n" +
+            "    if n == 0:\n" +
+            "        return 1\n" +
+            "    if n < 0:\n" +
+            "        return 0\n" +
+            "    if n in memo:\n" +
+            "        return memo[n]\n" +
+            "    memo[n] = sum(ways(n - s, max_step) for s in range(1, max_step + 1))\n" +
+            "    return memo[n]\n" +
+            "\n" +
+            "a = ways(4, 2)\n" +
+            "b = ways(4, 3)\n" +
+            "print(b - a)",
+        },
+        answers: { python: ["0"] },
+        ai: {
+          claim: "2",
+          confidence: 99,
+          reasoning: [
+            "ways(4, 2)는 1~2칸씩 오르는 경우의 수 — 1, 2, 3, 5로 늘어 5다.",
+            "ways(4, 3)은 1~3칸씩 오르는 경우의 수 — 1, 2, 4, 7로 늘어 7이다.",
+            "memo는 호출할 때마다 새로 만들어지므로 두 호출은 서로 영향을 주지 않는다.",
+            "7 - 5 = 2.",
+          ],
+        },
+        hints: [
+          "기본값 memo={}는 함수가 정의될 때 딱 한 번 만들어진다. 호출마다 새로 생기지 않는다.",
+          "게다가 memo의 키는 n뿐이다. max_step이 달라도 같은 칸으로 취급한다.",
+          "ways(4, 3)은 ways(4, 2)가 채워 둔 memo[4] = 5를 그대로 돌려준다. 5 - 5 = 0.",
+        ],
+        reward: { position: 2, digit: "0" },
+      },
+      {
+        id: "pz_core_jobs",
+        fileName: "job_queue.py",
+        label: "작업 큐 스케줄러",
+        type: "output",
+        prompt:
+          "우선순위 힙에서 작업을 하나씩 꺼낸다. 'alert'는 몇 번째(0부터)로 나오나? 이 코드의 출력값은?",
+        code: {
+          python:
+            "# AI 코어가 관리하는 작업 큐.\n" +
+            "\n" +
+            "import heapq\n" +
+            "\n" +
+            "jobs = [(2, \"backup\"), (1, \"rotate\"), (2, \"alert\"), (1, \"purge\")]\n" +
+            "heapq.heapify(jobs)\n" +
+            "order = [heapq.heappop(jobs)[1] for _ in range(len(jobs))]\n" +
+            "print(order.index(\"alert\"))",
+        },
+        answers: { python: ["2"] },
+        ai: {
+          claim: "2",
+          confidence: 94,
+          reasoning: [
+            "heapq는 튜플을 첫 원소(우선순위)부터 비교한다.",
+            "우선순위가 같으면 둘째 원소(문자열)를 사전순으로 비교한다 — 넣은 순서가 아니다.",
+            "꺼내는 순서는 purge, rotate, alert, backup.",
+            "'alert'의 인덱스는 2.",
+          ],
+        },
+        hints: [
+          "heapq는 넣은 순서를 기억하지 않는다. 튜플을 그대로 비교한다.",
+          "(1, 'purge') < (1, 'rotate'),  (2, 'alert') < (2, 'backup').",
+          "순서는 purge, rotate, alert, backup → alert는 2. AI 답이 맞다.",
+        ],
+        reward: { position: 3, digit: "2" },
+      },
+      {
+        id: "pz_core_grid",
+        fileName: "grid_scan.py",
+        label: "격자 스캐너",
+        type: "output",
+        prompt:
+          "3×3 격자를 (0, 0)에서 아래·오른쪽으로 BFS로 훑어 방문한 칸 수를 센다. 이 코드의 출력값은?",
+        code: {
+          python:
+            "# AI 코어의 격자 스캐너. \"스캔 완료\"라고 보고했다.\n" +
+            "\n" +
+            "from collections import deque\n" +
+            "\n" +
+            "H, W = 3, 3\n" +
+            "seen = [[False] * W] * H\n" +
+            "q = deque([(0, 0)])\n" +
+            "seen[0][0] = True\n" +
+            "visited = 0\n" +
+            "while q:\n" +
+            "    r, c = q.popleft()\n" +
+            "    visited += 1\n" +
+            "    for dr, dc in ((1, 0), (0, 1)):\n" +
+            "        nr, nc = r + dr, c + dc\n" +
+            "        if nr < H and nc < W and not seen[nr][nc]:\n" +
+            "            seen[nr][nc] = True\n" +
+            "            q.append((nr, nc))\n" +
+            "print(visited)",
+        },
+        answers: { python: ["3"] },
+        ai: {
+          claim: "9",
+          confidence: 98,
+          reasoning: [
+            "seen은 3×3 방문 표시 격자다.",
+            "(0, 0)에서 아래·오른쪽으로 퍼지는 BFS는 격자의 모든 칸에 닿는다.",
+            "각 칸은 한 번씩만 큐에 들어가므로 visited는 칸 수와 같다.",
+            "3 × 3 = 9.",
+          ],
+        },
+        hints: [
+          "[[False] * W] * H 는 행 리스트 하나를 H번 가리킨다. 행이 3개가 아니라 1개다.",
+          "seen[0][0] = True 하는 순간 모든 행의 0번 칸이 True가 된다 — 아래로는 못 내려간다.",
+          "(0,0) → (0,1) → (0,2)만 방문한다. 출력은 3.",
+        ],
+        reward: { position: 4, digit: "3" },
+      },
+      {
+        id: "pz_core_tree",
+        fileName: "module_tree.py",
+        label: "모듈 트리 탐색기",
+        type: "output",
+        prompt:
+          "모듈 트리를 후위 순회하는 제너레이터를 두 번 리스트로 바꾼다. 이 코드의 출력값은?",
+        code: {
+          python:
+            "# AI 코어의 모듈 트리 탐색기.\n" +
+            "\n" +
+            "def walk(node):\n" +
+            "    for child in node.get(\"children\", []):\n" +
+            "        yield from walk(child)\n" +
+            "    yield node[\"name\"]\n" +
+            "\n" +
+            "core = {\"name\": \"core\", \"children\": [\n" +
+            "    {\"name\": \"net\", \"children\": [{\"name\": \"io\"}]},\n" +
+            "    {\"name\": \"mem\"},\n" +
+            "]}\n" +
+            "\n" +
+            "nodes = walk(core)\n" +
+            "first = list(nodes)\n" +
+            "second = list(nodes)\n" +
+            "print(len(first) + len(second))",
+        },
+        answers: { python: ["4"] },
+        ai: {
+          claim: "8",
+          confidence: 97,
+          reasoning: [
+            "walk는 자식을 먼저, 자기 자신을 나중에 내보내는 후위 순회다.",
+            "노드는 io, net, mem, core 4개다.",
+            "nodes를 list로 두 번 바꾸면 같은 4개를 두 번 얻는다.",
+            "4 + 4 = 8.",
+          ],
+        },
+        hints: [
+          "walk(core)는 리스트가 아니라 제너레이터다.",
+          "제너레이터는 한 번 끝까지 돌고 나면 다시 처음부터 돌지 않는다.",
+          "first는 4개, second는 빈 리스트. 4 + 0 = 4.",
+        ],
+        reward: { position: 5, digit: "4" },
+      },
     ],
   },
 ];
