@@ -66,6 +66,7 @@
  * @property {boolean} hasLocks              // false면 자물쇠 층 없음 → 사물 클릭이 곧 퍼즐(Room2형)
  * @property {string[]} orderHintObjects     // 자리 '순서'를 알려주는 GameObject id들. 없으면 빈 배열.
  * @property {EscapeConfig} [escape]         // 탈출 인터페이스. 생략 시 GAME.defaultEscapeKind + 기본 위치.
+ * @property {boolean} [artPlaceholder]      // true = 배경이 임시 이미지(좌표도 임시). check가 경고한다.
  * @property {boolean} [hidesOrder]          // true면 퍼즐 성공 메시지에서 전자패드 자리 번호를 감춘다.
  *                                           // (순서 자체가 추론 대상인 방에서 정답 화면이 힌트를 흘리지 않도록). 기본 false.
  * @property {GameObject[]} objects
@@ -716,6 +717,7 @@ export const ROOMS = [
     //  ⚠️ 배경 room-aicore.jpg는 임시 이미지. 최종 배경을 만든 뒤 좌표를 다시 튜닝할 것.
     id: "aicore",
     name: "AI 코어",
+    artPlaceholder: true, // 임시 배경 — npm run check가 경고로 상기시킨다. 최종 배경 + 좌표 재튜닝 후 삭제.
     theme: "상급 · 재귀 / 자료구조 / 알고리즘 — AI 답 검증",
     order: 3,
     hasLocks: false,

@@ -12,7 +12,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { GAME, ROOMS, escapeCodeOf, escapeHotspotFor } from '../src/data/content.js';
+import { GAME, ROOMS, escapeCodeOf, escapeHotspotFor, aiSuggestedCodeOf, isCorrect } from '../src/data/content.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -59,6 +59,16 @@ const pct = s => {
 };
 
 const availableLangs = GAME.languages.filter(l => l.available).map(l => l.id);
+
+// ── 전역: 탈출 인터페이스 종류 · 엔딩 ─────────────────────────────────────
+const TERMINAL_FIELDS = ['title', 'command', 'intro', 'tag', 'prompt', 'listLabel', 'gated', 'success'];
+for (const [k, def] of Object.entries(GAME.escapeKinds)) {
+  if (!def.label || !def.renderAs || !def.slotLabel) err('GAME', `escapeKinds.${k}: label·renderAs·slotLabel 필수`);
+  if (def.terminal) {
+    TERMINAL_FIELDS.filter(f => !def.terminal[f]).forEach(f => err('GAME', `escapeKinds.${k}.terminal.${f} 없음`));
+  }
+}
+if (!GAME.ending?.verdicts?.some(v => v.min === 0)) err('GAME', 'ending.verdicts에 min: 0 구간이 없다 (맹신 0회일 때 문구 없음)');
 
 for (const room of ROOMS) {
   const R = room.id;
@@ -112,6 +122,28 @@ for (const room of ROOMS) {
     if (by.length > 1) err(R, `${p.id}: 여는 경로가 여러 개 (${by.join(', ')})`);
   }
   (room.orderHintObjects ?? []).forEach(id => objectIds.has(id) || err(R, `orderHintObjects → 없는 사물 ${id}`));
+
+  // ── AI 검증 퍼즐 ──
+  const aiPuzzles = room.puzzles.filter(p => p.ai);
+  for (const p of aiPuzzles) {
+    if (typeof p.ai.claim !== 'string' || !p.ai.claim) err(R, `${p.id}: ai.claim 없음`);
+    if (!(p.ai.confidence >= 0 && p.ai.confidence <= 100)) err(R, `${p.id}: ai.confidence는 0~100`);
+    if (!Array.isArray(p.ai.reasoning) || !p.ai.reasoning.length) err(R, `${p.id}: ai.reasoning 없음`);
+  }
+  if (aiPuzzles.length) {
+    const wrong = aiPuzzles.filter(p => !isCorrect(p.ai.claim, p.answers.python)).length;
+    if (wrong === 0 || wrong === aiPuzzles.length) {
+      warn(R, `AI 답이 전부 ${wrong ? '틀림' : '맞음'} — '다 믿기/다 의심하기'로 통과돼 검증 의미가 약해진다`);
+    }
+  }
+  if (room.escape?.aiSuggestion) {
+    const kindDef = GAME.escapeKinds[room.escape.kind ?? GAME.defaultEscapeKind];
+    if (!kindDef?.terminal?.suggestion) err(R, 'aiSuggestion인데 탈출 인터페이스 terminal.suggestion 문구가 없다');
+    room.puzzles.filter(p => !p.ai).forEach(p => warn(R, `${p.id}: ai 없음 — AI 제안 코드에 정답 숫자가 그대로 들어간다`));
+    room.puzzles.filter(p => p.ai && !/^\d$/.test(p.ai.claim)).forEach(p => err(R, `${p.id}: aiSuggestion 방의 ai.claim은 한 자리 숫자여야 한다`));
+    if (aiSuggestedCodeOf(room) === escapeCodeOf(room)) err(R, 'AI 제안 코드가 정답과 같다 — 함정이 문을 열어 버린다');
+  }
+  if (room.artPlaceholder) warn(R, '임시 배경 사용 중 — 최종 배경으로 교체하고 좌표를 다시 튜닝한 뒤 artPlaceholder를 지울 것');
 
   // ── 탈출 인터페이스 ──
   const kind = room.escape?.kind ?? GAME.defaultEscapeKind;
