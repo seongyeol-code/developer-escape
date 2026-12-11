@@ -46,15 +46,32 @@
 - 순서 단서 중 **어느 하나도 단독으로 순서를 확정하면 안 된다**. 주석에 자리 번호·전체 순서를 쓰지 말 것.
 - 자리 순서가 추론 대상인 방은 대입 공격(n! 조합)을 막기 위해 `room.escape.lockout`을 둔다.
 
+### 3-2. Room 3형 — AI 답 검증
+
+```
+[ 입장 ] → 사물 = 곧 퍼즐 (Room 2형과 같은 배선)
+   ├─ 퍼즐마다 AI 코어의 답(Puzzle.ai.claim) + 확신도 + 근거(reasoning[])
+   │    ├─ [AI 답 승인]: 맞으면 해결 / 틀리면 '맹신' 기록 + 그 퍼즐의 승인 버튼 닫힘
+   │    └─ 직접 검증한 출력값 입력: 틀린 AI 답을 그대로 옮겨 적어도 '맹신'
+   ├─ 해결 후 '검증 결과: AI 답이 맞았다/틀렸다(실제 n)'로 배움을 닫는다
+   └─ 탈출 인터페이스(AI 코어): AI가 '자기가 계산한 코드'를 권한다(aiSuggestion, 함정)
+        → 받아들이면 실패 + 맹신. 엔딩은 맹신 횟수로 마지막 한 줄이 달라진다
+```
+
+- AI 답은 **일부만 틀려야 한다**(현재 5개 중 3개). 전부 틀리면 '다 의심', 전부 맞으면 '다 믿기'로 통과된다.
+- 틀린 AI 답은 근거 한 줄이 그럴듯하게 틀려야 한다(실제 흔한 함정: mutable 기본값, aliasing, 제너레이터 소진 등).
+- AI 답의 정오는 데이터에 적지 않고 `answers`와 비교해 파생한다.
+- 맹신 = 틀린 AI 답을 검증 없이 받아들인 '곳'의 수(퍼즐·탈출 인터페이스 한 곳당 1회). 방을 넘어가도 유지.
+
 ## 4. 방 구성 (확정: 3개 방, 테마별 난이도 상향)
 
 | 순서 | 방 | 테마 | 난이도 | 권장 퍼즐 성격 |
 |---|---|---|---|---|
 | 1 | 워크스페이스 | 인덱스/연산자/off-by-one | 기초 | output·blank 중심 + bugfix 한문 |
 | 2 | 서버실 | 재귀/딕셔너리/클로저/정렬 (서버 운영 로직) | 중급 | 사물=퍼즐 5개 + 순서 추론 메타퍼즐 |
-| 3 | AI 코어 | 재귀/자료구조/알고리즘 | 상급 | 종합 bugfix + 3단 추론 |
+| 3 | AI 코어 | 재귀/자료구조/알고리즘 | 상급 | 사물=퍼즐 5개 + AI 답 검증(§3-2) |
 
-- 자릿수 = 그 방 퍼즐 수 (Room 1: 4, Room 2: 5). 별도 필드 없이 `escapeCodeOf(room).length`로 파생. 난이도는 방이 높아갈수록 코드 길이·라인 복잡도로 올린다(읽기 난이도 ↑).
+- 자릿수 = 그 방 퍼즐 수 (Room 1: 4, Room 2: 5, Room 3: 5). 별도 필드 없이 `escapeCodeOf(room).length`로 파생. 난이도는 방이 높아갈수록 코드 길이·라인 복잡도로 올린다(읽기 난이도 ↑).
 - **Room 1은 완전 구현된 골든 레퍼런스** (`content.js` 참고). Room 2·3은 같은 패턴으로 채운다.
 
 ## 5. 콘텐츠 데이터 모델
@@ -68,6 +85,8 @@
 - `Puzzle.answerFormat`: 입력할 답의 형태 `"code"|"output"`. 생략 시 output→output, blank/bugfix→code.
   Room 2처럼 '고친 뒤의 출력값'을 묻는 bugfix/blank는 `"output"` (입력 안내 문구가 이걸로 바뀐다).
 - 줄 전체를 고쳐 쓰는 답(콜론 포함 등)도 `answers`에 넣는다.
+- `Puzzle.ai = { claim, confidence, reasoning[] }`: AI 코어의 답(Room 3형). 있으면 퍼즐 모달에 AI 응답 패널과
+  [AI 답 승인] 버튼이 붙는다. 정오는 `answers`와 비교해 파생(별도 플래그 금지).
 
 채점: `isCorrect(input, answers)` (정규화 = trim + 내부공백 1칸 + 소문자). 답이 여러 표기로 가능하면 `answers` 배열에 모두 넣어 오탈자 방지.
 
@@ -85,11 +104,13 @@ state = {
   hintLevel: { [id]: number },    // 잠물쇠/퍼즐별 현재 힌트 수 (0~3)
   roomCleared: Set<roomId>,
   escapeGuard: { failures, lockLevel, lockedUntil }, // 탈출 코드 연속 실패 잠금 (방 전환 시 초기화)
+  blindTrust: Set<puzzleId | 'escape:<roomId>'>,     // AI 맹신 기록 (RESET에서만 초기화 → 엔딩)
 }
 
 actions: EXAMINE, OPEN_LOCK(success→reveal puzzle), SOLVE_PUZZLE,
          SHOW_HINT, ENTER_PAD(success→clear room→next), SET_LANGUAGE, RESET,
          ESCAPE_FAIL({ now, lockout })  // now를 액션으로 받아 reducer 순수성 유지
+         BLIND_TRUST({ key })            // 같은 key는 한 번만
 ```
 
 파생값 selector로: `digitsCollected(room, state)`, `escapeCodeOf(room)`(content.js 제공), `isRoomCleared`.
@@ -102,6 +123,7 @@ developer-escape/
 ├─ index.html
 ├─ package.json             ← npm run dev / build / lint / check
 ├─ vite.config.js
+├─ docs/art/                ← 배경 생성 프롬프트 (room3-aicore.md)
 ├─ scripts/
 │   └─ check-content.mjs    ← content.js 무결성 + hotspot 겹침 검사 (§14)
 ├─ public/
@@ -119,13 +141,13 @@ developer-escape/
     ├─ components/
     │   ├─ StartScreen.jsx
     │   ├─ Room.jsx         ← 방 렌더 + stage/plane + Object/Lock/탈출 인터페이스 배치
-    │   ├─ Hotspot.jsx      ← Lock·탈출 인터페이스(image/console) 클릭 영역
+    │   ├─ Hotspot.jsx      ← Lock·탈출 인터페이스(image/console/core) 클릭 영역
     │   ├─ ObjectHotspot.jsx← 사물 클릭 영역 (발견 전 숨김)
     │   ├─ ExamineModal.jsx ← 사물 조사(단서 텍스트)
     │   ├─ LockModal.jsx    ← 잠물쇠 riddle 입력 + 힌트
-    │   ├─ PuzzleModal.jsx  ← 코드 문제 풀기 + 힌트 + 파일명 탭 + 장면 묘사
+    │   ├─ PuzzleModal.jsx  ← 코드 문제 풀기 + 힌트 + 파일명 탭 + 장면 묘사 + AI 응답 패널
     │   ├─ Keypad.jsx       ← Room 1 물리 키패드 (자릿수는 코드 길이에서 파생)
-    │   ├─ ConsoleTerminal.jsx ← Room 2 관리자 콘솔 (게이트 + 연속 실패 잠금)
+    │   ├─ ConsoleTerminal.jsx ← 터미널형 탈출(Room 2 콘솔·Room 3 코어): 게이트 + 잠금 + AI 제안 함정
     │   ├─ DebugTag.jsx     ← hotspot 실제 hit 영역 표시 (개발 전용)
     │   ├─ OrientationGuard.jsx
     │   └─ CodeBlock.jsx    ← 코드 렌더(빈칸/버그 줄 강조)
@@ -174,7 +196,10 @@ developer-escape/
 - **언어 추가(c/cpp/java)**: 각 `Puzzle.code`·`answers`에 해당 언어 키 채우기. StartScreen에서 잠금 해제. 데이터만 건드린다.
 - **방 추가**: `ROOMS`에 `Room` 객체 추가 + `order` 지정. 배경은 `public/assets/rooms/room-{id}.jpg` (1376x768).
 - **Room 2형 방**: `hasLocks:false` + 사물마다 `directPuzzleId`. 순서가 추론 대상이면 `hidesOrder:true` + `escape.lockout`.
-- **탈출 인터페이스**: `room.escape = { kind, pos, posMobile?, requiresAllSolved?, lockout? }`. 종류는 `GAME.escapeKinds`.
+- **Room 3형 방**: Room 2형 + 퍼즐마다 `ai`. 탈출은 `escape.kind: "core"` + `aiSuggestion: true`.
+- **탈출 인터페이스**: `room.escape = { kind, pos, posMobile?, requiresAllSolved?, lockout?, aiSuggestion? }`.
+  종류는 `GAME.escapeKinds` (keypad·console·core). 터미널 문구도 거기 데이터로 둔다.
+- **배경이 아직 없으면**: 임시 배경 + `room.artPlaceholder: true` (check가 계속 경고). 프롬프트는 `docs/art/`.
 - 추가·수정 후엔 항상 `npm run check` (오류 0이어야 커밋).
 
 ## 13. 품질 기준 (체크리스트)
