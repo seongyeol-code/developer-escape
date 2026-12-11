@@ -195,7 +195,8 @@ export default function Room({ room, state, dispatch }) {
         />
       )}
 
-      {padOpen && escape.kind === 'console' && (
+      {/* 터미널형(console·core)은 ConsoleTerminal, 그 외(keypad)는 물리 키패드 */}
+      {padOpen && escape.terminal && (
         <ConsoleTerminal
           room={room}
           escape={escape}
@@ -206,7 +207,7 @@ export default function Room({ room, state, dispatch }) {
         />
       )}
 
-      {padOpen && escape.kind === 'keypad' && (
+      {padOpen && !escape.terminal && (
         <Keypad
           room={room}
           dispatch={dispatch}

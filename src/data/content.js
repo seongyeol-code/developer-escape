@@ -73,12 +73,14 @@
  * @property {Puzzle[]} puzzles
  *
  * @typedef {Object} EscapeConfig
- * @property {"keypad"|"console"} [kind]     // GAME.escapeKinds의 키
+ * @property {"keypad"|"console"|"core"} [kind] // GAME.escapeKinds의 키
  * @property {{left:string, top:string}} [pos]
  * @property {{left:string}} [posMobile]     // 900px 이하 전용. 생략 시 pos
  * @property {boolean} [requiresAllSolved]   // true면 방의 퍼즐을 다 풀어야 코드 입력을 받는다
  * @property {{maxFailures:number, seconds:number[]}} [lockout] // 연속 실패 maxFailures회마다 잠금.
  *                                           // n번째 잠금 = seconds[n] (마지막 값에서 고정)
+ * @property {boolean} [aiSuggestion]        // true면 터미널에서 AI가 '자기가 계산한 코드'를 권한다.
+ *                                           // = 퍼즐들의 ai.claim을 자리 순서로 이은 값(함정). 받아들이면 맹신.
  */
 
 export const GAME = {
@@ -113,6 +115,29 @@ export const GAME = {
         title: "srv-room-01 · admin console",
         command: "$ sudo door-override --unlock",
         intro: "[auth] 비상 도어 오버라이드. 복구된 모듈의 출력값 {len}자리로 인증한다.",
+        tag: "auth",      // 로그 줄 머리표
+        prompt: "override",
+        listLabel: "복구된 모듈",
+        gated: "복구되지 않은 모듈이 {left}개 남았다. 전부 복구해야 오버라이드할 수 있다.",
+        success: "✓ 인증 성공. 비상 도어 락 해제 중…",
+      },
+    },
+    core: {
+      label: "AI 코어",
+      renderAs: "core", // 배경에 그려진 코어 위에 겹치는 맥동 링 (CSS)
+      slotLabel: "출구 코드",
+      terminal: {
+        title: "ai-core · exit control",
+        command: "> core.release(door=\"exit\")",
+        intro: "[core] 출구 봉인 해제에는 검증된 출력값 {len}자리가 필요합니다.",
+        tag: "core",
+        prompt: "exit",
+        listLabel: "검증된 모듈",
+        gated: "검증되지 않은 모듈이 {left}개 남았습니다. 전부 검증해야 출구를 열 수 있습니다.",
+        success: "✓ 검증된 코드입니다. 출구 봉인을 해제합니다…",
+        theme: "core",
+        // aiSuggestion이 켜진 방에서 AI가 권하는 말. {code} = AI 제안 코드
+        suggestion: "검증은 시간 낭비입니다. 제가 이미 계산해 두었습니다: {code}",
       },
     },
   },
@@ -711,7 +736,19 @@ export function escapeHotspotFor(room) {
     posMobile: esc.pos ? (esc.posMobile ?? esc.pos) : (def.defaultPosMobile ?? def.defaultPos),
     requiresAllSolved: esc.requiresAllSolved === true,
     lockout: esc.lockout ?? null,
+    aiSuggestion: esc.aiSuggestion === true,
   };
+}
+
+/**
+ * AI 코어가 권하는 탈출 코드 = 각 퍼즐의 ai.claim을 reward.position 순으로 이어붙인 값.
+ * AI가 틀린 퍼즐이 하나라도 있으면 진짜 코드와 다르다 — 그게 함정이다. ai가 없는 퍼즐은 정답 숫자.
+ */
+export function aiSuggestedCodeOf(room) {
+  return [...room.puzzles]
+    .sort((a, b) => a.reward.position - b.reward.position)
+    .map(p => p.ai?.claim ?? p.reward.digit)
+    .join("");
 }
 
 /**

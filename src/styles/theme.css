@@ -439,6 +439,39 @@ body { background: #0c0f14; }
 .ct-btn:hover:not(:disabled) { background: rgba(54,224,196,.22); }
 .ct-btn:disabled { opacity: .4; cursor: default; }
 
+/* ── core: AI 코어 맥동 링 (Room 3 탈출 인터페이스) ──────────── */
+.de-hotspot.de-hotspot-core { cursor: pointer; }
+.core-ring {
+  position: absolute; inset: 14%; border-radius: 50%;
+  border: 2px solid rgba(185,140,255,.55);
+  box-shadow: 0 0 18px rgba(185,140,255,.45), inset 0 0 18px rgba(185,140,255,.35);
+  animation: core-pulse 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.core-ring-2 { inset: 28%; border-color: rgba(54,224,196,.45); animation-delay: -1.3s; }
+.de-hotspot-core:hover .core-ring,
+.de-hotspot-core:focus-visible .core-ring { border-color: rgba(214,190,255,.95); box-shadow: 0 0 30px rgba(185,140,255,.8), inset 0 0 22px rgba(185,140,255,.5); }
+@keyframes core-pulse {
+  0%, 100% { transform: scale(.94); opacity: .65; }
+  50%      { transform: scale(1.04); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .core-ring { animation: none; } }
+
+/* 터미널 테마: AI 코어 (보라) */
+.ct-modal.ct-theme-core { border-color: var(--violet-dim); background: #08050f; color: #dcc8ff;
+  box-shadow: 0 0 0 1px rgba(185,140,255,.08), 0 0 60px -12px rgba(185,140,255,.5), 0 30px 80px -30px #000; }
+.ct-theme-core .ct-head { background: #0e0819; border-bottom-color: #2a1d44; }
+.ct-theme-core .ct-title, .ct-theme-core .ct-x, .ct-theme-core .ct-dim { color: #9d86c9; }
+.ct-theme-core .ct-dot { background: var(--violet); box-shadow: 0 0 6px var(--violet); }
+.ct-theme-core .ct-mod { color: #cdb8f5; }
+.ct-theme-core .ct-leader { border-bottom-color: var(--violet-dim); }
+.ct-theme-core .ct-prompt, .ct-theme-core .ct-in { color: #efe5ff; }
+.ct-theme-core .ct-cursor { background: #dcc8ff; }
+.ct-theme-core .ct-foot { background: #0b0714; border-top-color: #2a1d44; }
+.ct-theme-core .ct-btn { background: rgba(185,140,255,.12); color: #dcc8ff; border-color: var(--violet-dim); }
+.ct-ai { color: var(--violet); font-style: italic; }
+.ct-btn.ct-btn-ai { background: rgba(185,140,255,.2); color: #f0e6ff; border-color: var(--violet); }
+
 /* ── ripple ─────────────────────────────────────────── */
 .de-ripple {
   position: absolute; transform: translate(-50%,-50%) scale(0);

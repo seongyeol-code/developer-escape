@@ -1,17 +1,21 @@
 import { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import { escapeCodeOf } from '../data/content.js';
+import { escapeCodeOf, aiSuggestedCodeOf } from '../data/content.js';
 
 /**
  * 관리자 콘솔 탈출 모달 (room.escape.kind === 'console').
  * - requiresAllSolved: 방의 모듈(퍼즐)을 전부 복구해야 코드 입력을 받는다.
  * - lockout: 연속 실패 시 콘솔 잠금. 잠금 상태는 reducer(escapeGuard)에 있어 모달을 닫아도 유지된다.
  * - 복구한 모듈은 '푼 순서'로 나열한다. 정답 자리 순서로 나열하면 메타퍼즐 답을 흘린다.
+ * - aiSuggestion: AI가 자기 계산 코드를 권한다(함정). 그대로 넣으면 실패 + 맹신 기록.
+ * - 문구(제목·명령·소개·머리표·프롬프트·테마)는 escapeKinds[kind].terminal 데이터.
  */
 export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGuard, dispatch, onClose }) {
   const code = escapeCodeOf(room);
   const len = code.length;
   const term = escape.terminal; // 종류별 터미널 문구 (content.js escapeKinds[kind].terminal)
+  const suggested = escape.aiSuggestion ? aiSuggestedCodeOf(room) : null;
+  const spaced = s => s.split('').join(' ');
   const total = room.puzzles.length;
 
   // Set은 삽입 순서를 보존한다 → 플레이어가 푼 순서 그대로
@@ -57,17 +61,24 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const submit = () => {
-    if (gated || locked || phase !== 'idle' || value.length !== len) return;
-    const attempt = value;
+  const submit = () => attempt(value, false);
+
+  // fromAi: AI 제안 코드를 그대로 넣은 시도 → 틀리면 맹신으로도 기록
+  const attempt = (raw, fromAi) => {
+    if (gated || locked || phase !== 'idle' || raw.length !== len) return;
+    const tried = raw;
     setValue('');
-    if (attempt === code) {
+    if (tried === code) {
       setPhase('ok');
-      setLog(l => [...l, { kind: 'in', text: attempt }, { kind: 'ok', text: '✓ 인증 성공. 비상 도어 락 해제 중…' }]);
+      setLog(l => [...l, { kind: 'in', text: tried }, { kind: 'ok', text: term.success }]);
       timeouts.current.push(setTimeout(() => dispatch({ type: 'ENTER_PAD' }), 1100));
       return;
     }
-    const lines = [{ kind: 'in', text: attempt }];
+    const lines = [{ kind: 'in', text: tried }];
+    if (fromAi) {
+      dispatch({ type: 'BLIND_TRUST', key: `escape:${room.id}` });
+      lines.push({ kind: 'err', text: '✗ AI가 계산한 코드는 틀렸다. 검증하지 않은 값이다.' });
+    }
     if (escape.lockout) {
       const failuresAfter = escapeGuard.failures + 1;
       if (failuresAfter >= maxFailures) {
@@ -90,7 +101,7 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
   return (
     <div className="de-overlay" onClick={onClose}>
       <div
-        className={`ct-modal${phase === 'ok' ? ' ct-success' : ''}`}
+        className={`ct-modal${term.theme ? ` ct-theme-${term.theme}` : ''}${phase === 'ok' ? ' ct-success' : ''}`}
         onClick={e => { e.stopPropagation(); inputRef.current?.focus({ preventScroll: true }); }}
         role="dialog"
         aria-label={escape.label}
@@ -104,7 +115,10 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
         <div className="ct-body" ref={bodyRef}>
           <p className="ct-line ct-dim">{term.command}</p>
           <p className="ct-line">{term.intro.replace('{len}', len)}</p>
-          <p className="ct-line">[scan] 복구된 모듈 {recovered.length}/{total}</p>
+          {suggested && (
+            <p className="ct-line ct-ai">[{term.tag}] {term.suggestion.replace('{code}', spaced(suggested))}</p>
+          )}
+          <p className="ct-line">[scan] {term.listLabel} {recovered.length}/{total}</p>
           {recovered.map(p => (
             <p key={p.id} className="ct-line ct-mod">
               <span>  ✓ {p.fileName ?? p.label}</span>
@@ -115,13 +129,13 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
 
           {gated ? (
             <p className="ct-line ct-warn">
-              [auth] 복구되지 않은 모듈이 {total - recovered.length}개 남았다. 전부 복구해야 오버라이드할 수 있다.
+              [{term.tag}] {term.gated.replace('{left}', total - recovered.length)}
             </p>
           ) : (
             <>
               {log.map((l, i) => (
                 <p key={i} className={`ct-line ct-${l.kind}`}>
-                  {l.kind === 'in' ? `override> ${l.text.split('').join(' ')}` : `[auth] ${l.text}`}
+                  {l.kind === 'in' ? `${term.prompt}> ${spaced(l.text)}` : `[${term.tag}] ${l.text}`}
                 </p>
               ))}
 
@@ -131,7 +145,7 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
                 </p>
               ) : phase === 'idle' && (
                 <label className="ct-line ct-prompt">
-                  <span>override&gt; </span>
+                  <span>{term.prompt}&gt; </span>
                   <span className="ct-slots" aria-hidden="true">{slots}</span>
                   <span className="ct-cursor" aria-hidden="true" />
                   <input
@@ -156,6 +170,11 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
               <span className="ct-remaining">남은 시도 {maxFailures - escapeGuard.failures}회</span>
             )}
             <span className="grow" />
+            {suggested && (
+              <button className="ct-btn ct-btn-ai" onClick={() => attempt(suggested, true)}>
+                AI 제안 코드 입력
+              </button>
+            )}
             <button className="ct-btn" onClick={submit} disabled={value.length !== len}>인증 ↵</button>
           </div>
         )}

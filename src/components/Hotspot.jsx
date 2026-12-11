@@ -46,6 +46,21 @@ export default function Hotspot({ data, stateClass, onClick }) {
     );
   }
 
+  if (data.renderAs === 'core') {
+    // AI 코어: 배경에 그려진 코어 위에 겹치는 맥동 링. 가운데는 비워 그림을 가리지 않는다.
+    return (
+      <div
+        className={`de-hotspot de-hotspot-core ${stateClass || ''}`}
+        style={{ left: data.pos.left, top: data.pos.top }}
+        {...common}
+      >
+        <span className="core-ring" aria-hidden="true" />
+        <span className="core-ring core-ring-2" aria-hidden="true" />
+        <DebugTag id={data.id} />
+      </div>
+    );
+  }
+
   return (
     <div
       className={`de-hotspot ${stateClass}`}
