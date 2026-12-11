@@ -11,6 +11,7 @@ import { escapeCodeOf } from '../data/content.js';
 export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGuard, dispatch, onClose }) {
   const code = escapeCodeOf(room);
   const len = code.length;
+  const term = escape.terminal; // 종류별 터미널 문구 (content.js escapeKinds[kind].terminal)
   const total = room.puzzles.length;
 
   // Set은 삽입 순서를 보존한다 → 플레이어가 푼 순서 그대로
@@ -96,13 +97,13 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
       >
         <div className="ct-head">
           <span className="ct-dot" />
-          <span className="ct-title">srv-room-01 · admin console</span>
+          <span className="ct-title">{term.title}</span>
           <button className="ct-x" onClick={onClose} aria-label="닫기"><X size={16} /></button>
         </div>
 
         <div className="ct-body" ref={bodyRef}>
-          <p className="ct-line ct-dim">$ sudo door-override --unlock</p>
-          <p className="ct-line">[auth] 비상 도어 오버라이드. 복구된 모듈의 출력값 {len}자리로 인증한다.</p>
+          <p className="ct-line ct-dim">{term.command}</p>
+          <p className="ct-line">{term.intro.replace('{len}', len)}</p>
           <p className="ct-line">[scan] 복구된 모듈 {recovered.length}/{total}</p>
           {recovered.map(p => (
             <p key={p.id} className="ct-line ct-mod">

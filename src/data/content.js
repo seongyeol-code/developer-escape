@@ -98,6 +98,12 @@ export const GAME = {
     console: {
       label: "관리자 콘솔",
       renderAs: "console", // 벽걸이 단말기 — 이미지 에셋 없이 CSS로 그린다
+      // 터미널 모달 상단 문구. {len} = 탈출 코드 자릿수
+      terminal: {
+        title: "srv-room-01 · admin console",
+        command: "$ sudo door-override --unlock",
+        intro: "[auth] 비상 도어 오버라이드. 복구된 모듈의 출력값 {len}자리로 인증한다.",
+      },
     },
   },
   defaultEscapeKind: "keypad",
@@ -689,6 +695,7 @@ export function escapeHotspotFor(room) {
     label: def.label,
     renderAs: def.renderAs,
     image: def.image,
+    terminal: def.terminal,
     pos: esc.pos ?? def.defaultPos,
     posMobile: esc.pos ? (esc.posMobile ?? esc.pos) : (def.defaultPosMobile ?? def.defaultPos),
     requiresAllSolved: esc.requiresAllSolved === true,
