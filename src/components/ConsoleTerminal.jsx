@@ -121,7 +121,8 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
           <p className="ct-line">[scan] {term.listLabel} {recovered.length}/{total}</p>
           {recovered.map(p => (
             <p key={p.id} className="ct-line ct-mod">
-              <span>  ✓ {p.fileName ?? p.label}</span>
+              {/* 자리 순서가 추론 대상이 아닌 방은 자리 번호를 함께 보여준다 (Room 2는 숨김) */}
+              <span>  ✓ {room.hidesOrder ? '' : `[${p.reward.position}] `}{p.fileName ?? p.label}</span>
               <span className="ct-leader" />
               <b>{p.reward.digit}</b>
             </p>
