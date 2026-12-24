@@ -19,7 +19,6 @@
  * @property {string} id
  * @property {string} label                 // 화면 표시 이름 (예: "메인 모니터")
  * @property {{left:string, top:string}} pos // 방 내 위치 (%)
- * @property {string} icon                   // lucide 아이콘 이름
  * @property {string} examine                // 조사 시 보이는 텍스트(주인공의 필기/단서)
  * @property {string|null} directPuzzleId    // 자물쇠 없이 사물이 곧바로 퍼즐로 이어지는 방(Room2형)에서
  *                                           // 열릴 Puzzle id. 조사만 하는 사물은 null.
@@ -28,7 +27,6 @@
  * @property {string} id
  * @property {string} label
  * @property {{left:string, top:string}} pos
- * @property {string} icon
  * @property {string} riddle                 // 추론 질문
  * @property {string[]} needsClues           // 풀려면 봐야 하는 GameObject ids (UX 가이드/검증)
  * @property {string[]} answers              // 허용 답안(정규화 비교)
@@ -40,9 +38,9 @@
  * @property {string} label
  * @property {'output'|'blank'|'bugfix'} type
  * @property {string} prompt
- * @property {Object<string,string>} code    // 언어별 코드. blank는 ____, bugfix는 주석으로 버그 줄 표시
+ * @property {Object<string,string>} code    // 언어별 코드. blank는 ____로 빈칸 표시
  * @property {Object<string,string[]>} answers // 언어별 허용 답안
- * @property {string[]} hints
+ * @property {string[]} hints                // 단계형 힌트 3개 (마지막은 사실상 정답)
  * @property {{position:number, digit:string}} reward // 전자패드 자리(1~)와 숫자
  * @property {"code"|"output"} [answerFormat] // 입력할 답의 형태. 생략 시 output→"output", blank/bugfix→"code".
  *                                           // Room2처럼 고친 뒤 출력값을 묻는 bugfix/blank는 "output".
@@ -143,12 +141,36 @@ export const GAME = {
     },
   },
   defaultEscapeKind: "keypad",
+  // 퍼즐 채점 피드백 문구
+  feedback: {
+    outputExpected: "이 문제는 고친 코드가 아니라 실행 결과(출력 숫자)를 입력해야 한다.",
+    wrongCode: "코드가 시스템에 거부된다. 다시 확인하거나 힌트를 펼쳐라.",
+    wrongOutput: "출력값이 맞지 않는다. 실행 흐름을 다시 따라가거나 힌트를 펼쳐라.",
+    aiCopiedWrong: "AI 답과 똑같은 값이다. 근거를 한 줄씩 직접 따라가 봤나?",
+    aiApprovedWrong: "AI 답을 그대로 적용했더니 테스트가 깨졌다. 근거 어딘가가 틀렸다 — 직접 따라가 봐라.",
+  },
+  // 상단 조사 노트(수집한 단서·복구 현황 요약) 문구
+  notes: {
+    title: "조사 노트",
+    digitsTitle: "확보한 코드 자리",
+    modulesTitle: "복구한 모듈 (자리 순서 미정)",
+    cluesTitle: "발견한 단서 메모",
+    emptyDigits: "아직 해결한 코드 퍼즐이 없다.",
+    emptyClues: "아직 발견한 단서 메모가 없다. 방 안을 조사해 단서를 모아라.",
+    orderHint: "자리 순서가 숨겨진 방이다. 각 모듈의 첫 줄 주석과 발견한 단서 메모를 합쳐 순서를 추론하라.",
+  },
   // 탈출 성공 화면. {codes} = 방별 탈출 코드, {n} = AI 맹신 횟수, {traps} = 틀린 AI 답의 총수
   ending: {
     eyebrow: "탈출 성공",
     title: "문이 열렸다.",
     body: "망가진 시스템의 버그를 전부 디버깅해 코드 {codes}를 완성하고, 무사히 방을 빠져나왔다.",
     closing: "다음엔 — AI가 뱉은 답을 한 번 더 검증할 것.", // AI 검증 퍼즐이 하나도 없을 때
+    stats: {
+      time: "탈출 시간",
+      puzzles: "해결한 코드",
+      hints: "사용한 힌트",
+      blindTrust: "AI 맹신",
+    },
     // AI 맹신 횟수별 마지막 한 줄: n 이상인 min 중 가장 큰 구간을 쓴다. tone = 글자색(good/warn/bad)
     verdicts: [
       { min: 0, tone: "good", text: "AI 맹신 0회. AI가 자신 있게 내민 틀린 답 {traps}개를 하나도 그냥 믿지 않았다. — 검증하는 개발자." },
@@ -186,7 +208,6 @@ export const ROOMS = [
         id: "obj_monitor",
         label: "메인 모니터",
         pos: { left: "30%", top: "50%" },
-        icon: "Monitor",
         directPuzzleId: null,
         examine:
           "마지막 커밋 메시지: \"fix: 끝 인덱스 빼먹었다 (off-by-one)\". " +
@@ -196,17 +217,15 @@ export const ROOMS = [
         id: "obj_bookshelf",
         label: "책장",
         pos: { left: "92%", top: "55%" },
-        icon: "Library",
         directPuzzleId: null,
         examine:
-          "「알고리즘」 책 사백 메모: \"인덱스는 0부터. 길이 n 배열의 마지막 인덱스는 n-1.\" " +
-          "그리고 'Queue' 책만 책갈피가 찢어져 있다.",
+          "「알고리즘」 책 여백 메모: \"인덱스는 0부터. 길이 n 배열의 마지막 인덱스는 n-1.\" " +
+          "그리고 'Queue' 책에만 낡은 책갈피가 꽂혀 있다.",
       },
       {
         id: "obj_whiteboard",
         label: "화이트보드",
         pos: { left: "52%", top: "30%" },
-        icon: "Presentation",
         directPuzzleId: null,
         examine:
           "한가득 적힌 메모: \"리스트 [10, 20, 30, 40]. 30은 몇 번 인덱스에 있더라?\"",
@@ -214,8 +233,7 @@ export const ROOMS = [
       {
         id: "obj_calendar",
         label: "벽 달력",
-        pos: { left: "10%", top: "22%" },
-        icon: "CalendarDays",
+        pos: { left: "14%", top: "35%" },
         directPuzzleId: null,
         examine:
           "한 날짜에 동그라미. 옆에 빨간 필기로: \"몫만 필요할 때 / 말고 // 를 써라. 자꾸 까먹지 말라.\"",
@@ -226,10 +244,9 @@ export const ROOMS = [
       {
         id: "lock_A",
         label: "잠긴 서랍",
-        pos: { left: "42%", top: "82%" },
-        icon: "Lock",
+        pos: { left: "50.8%", top: "83.5%" },
         riddle:
-          "길이 5짜리 배열의 '마지막 인덱스' 숫자를 입력하라. (모니터와 책장의 메모를 떠 올려라)",
+          "길이 5짜리 배열의 '마지막 인덱스' 숫자를 입력하라. (모니터와 책장의 메모를 떠올려라)",
         needsClues: ["obj_monitor", "obj_bookshelf"],
         answers: ["4"],
         hints: [
@@ -242,7 +259,6 @@ export const ROOMS = [
         id: "lock_B",
         label: "서버 단말기 잠금",
         pos: { left: "78%", top: "62%" },
-        icon: "Lock",
         riddle:
           "달력 메모가 가리키는 '정수 나눗셈(몫)' 연산자를 그대로 입력하라.",
         needsClues: ["obj_calendar"],
@@ -257,7 +273,6 @@ export const ROOMS = [
         id: "lock_C",
         label: "숨겨진 노트",
         pos: { left: "60%", top: "75%" },
-        icon: "FileText",
         riddle:
           "리스트 [10, 20, 30, 40]에서 30의 인덱스 숫자를 입력하라.",
         needsClues: ["obj_whiteboard", "obj_bookshelf"],
@@ -272,7 +287,6 @@ export const ROOMS = [
         id: "lock_D",
         label: "사물 금고",
         pos: { left: "78%", top: "30%" },
-        icon: "Lock",
         riddle:
           "내가 가장 자주 디버깅하는 자료구조 'Queue'의 글자 수를 입력하라.",
         needsClues: ["obj_bookshelf"],
@@ -294,12 +308,21 @@ export const ROOMS = [
           "배열 전체의 합이 19여야 하는데 14가 나온다. 틀린 줄을 찾아 올바른 코드로 고쳐 입력하라.",
         code: {
           python:
-            "def total(arr):\n    s = 0\n    for i in range(len(arr) - 1):   \n        s += arr[i]\n    return s\n\nprint(total([4, 2, 7, 1, 5]))",
+            "def total(arr):\n    s = 0\n    for i in range(len(arr) - 1):\n        s += arr[i]\n    return s\n\nprint(total([4, 2, 7, 1, 5]))",
         },
-        answers: { python: ["for i in range(len(arr))", "for i in range(len(arr)):"] },
+        answers: {
+          python: [
+            "for i in range(len(arr))",
+            "for i in range(len(arr)):",
+            "range(len(arr))",
+            "for i in range(0, len(arr))",
+            "for i in range(0, len(arr)):",
+          ],
+        },
         hints: [
           "range(len(arr) - 1)은 마지막 원소를 빼먹는다.",
-          "마지막 인덱스까지 돌려면 range가 len(arr)까지 가야 한다."
+          "마지막 인덱스까지 돌려면 range가 len(arr)까지 가야 한다.",
+          "세 번째 줄을 for i in range(len(arr)): 로 고쳐 입력하라.",
         ],
         reward: { position: 1, digit: "7" },
       },
@@ -314,8 +337,9 @@ export const ROOMS = [
         },
         answers: { python: ["//"] },
         hints: [
-          "/ 를 쓰면 2.0이 나온다.",
-          "몫만 구하는 연산자가 따로 있다.",
+          "/ 를 쓰면 2.0(실수)이 나온다.",
+          "파이썬에는 몫만 정수로 구하는 나눗셈 연산자가 따로 있다.",
+          "빈칸에 정수 나눗셈 연산자 // 를 입력하라.",
         ],
         reward: { position: 2, digit: "3" },
       },
@@ -329,8 +353,9 @@ export const ROOMS = [
         },
         answers: { python: ["20"] },
         hints: [
-          "nums[2]는 3번째 원소(30), nums[0]은 첫 원소(10).",
-          "30 - 10 을 계산하면 된다.",
+          "인덱스는 0부터 시작하므로 nums[2]는 3번째 원소, nums[0]은 1번째 원소다.",
+          "nums[2]는 30이고, nums[0]은 10이다.",
+          "30 - 10 의 결과인 20 을 입력하라.",
         ],
         reward: { position: 3, digit: "1" },
       },
@@ -342,13 +367,21 @@ export const ROOMS = [
           "이름을 대문자로 바꿔 인사해야 하는데 변환이 안 된다. 틀린 부분을 고쳐 입력하라.",
         code: {
           python:
-            'name = "neo"\ngreeting = "HELLO, " + name.upper   \nprint(greeting)',
+            'name = "neo"\ngreeting = "HELLO, " + name.upper\nprint(greeting)',
         },
-        answers: { python: ["name.upper()", '"HELLO, " + name.upper()', 'greeting = "HELLO, " + name.upper()'] },
+        answers: {
+          python: [
+            "name.upper()",
+            '"HELLO, " + name.upper()',
+            'greeting = "HELLO, " + name.upper()',
+            "'HELLO, ' + name.upper()",
+            "greeting = 'HELLO, ' + name.upper()",
+          ],
+        },
         hints: [
           "upper는 '메서드'다 — 그냥 이름만 쓰면 함수 자체를 가리킨다.",
           "메서드는 ()를 붙여 '호출'해야 실행된다.",
-          "name.upper() 처럼 괄호를 붙여야 한다.",
+          "name.upper() 처럼 괄호를 붙여 입력하라.",
         ],
         reward: { position: 4, digit: "9" },
       },
@@ -392,7 +425,6 @@ export const ROOMS = [
         id: "obj_rack_config",
         label: "설정 서버 랙",
         pos: { left: "10%", top: "22%" },
-        icon: "Server",
         directPuzzleId: "pz_init_config",
         examine:
           "랙 맨 위 칸의 설정 서버. 콘솔에 init_config.py 가 멈춘 채 떠 있다. 마지막 실행 결과는 화면에서 지워져 있다.",
@@ -401,7 +433,6 @@ export const ROOMS = [
         id: "obj_rack_users",
         label: "유저 로더 단말기",
         pos: { left: "10%", top: "65%" },
-        icon: "Users",
         directPuzzleId: "pz_load_users",
         examine:
           "유저 동기화를 돌리던 단말기. load_users.py 가 응답 없이 멈춰 있고 팬 소리만 크게 돈다.",
@@ -410,7 +441,6 @@ export const ROOMS = [
         id: "obj_rack_logs",
         label: "로그 모니터",
         pos: { left: "35%", top: "30%" },
-        icon: "ScrollText",
         directPuzzleId: "pz_process_logs",
         examine:
           "로그 집계 화면. process_logs.py 가 마지막 출력 직전에 얼어 있다.",
@@ -419,7 +449,6 @@ export const ROOMS = [
         id: "obj_rack_cache",
         label: "캐시 노드",
         pos: { left: "35%", top: "68%" },
-        icon: "Database",
         directPuzzleId: "pz_cleanup_cache",
         examine:
           "캐시 노드의 정비 콘솔. cleanup_cache.py 가 편집 중인 상태로 남아 있다 — 한 줄이 비어 있다.",
@@ -428,7 +457,6 @@ export const ROOMS = [
         id: "obj_rack_queue",
         label: "큐 디스패치 패널",
         pos: { left: "88%", top: "45%" },
-        icon: "ListOrdered",
         directPuzzleId: "pz_dispatch_queue",
         examine:
           "작업 큐 패널. dispatch_queue.py 가 뭔가 잘못된 순서로 작업을 뱉다가 멈췄다.",
@@ -437,7 +465,6 @@ export const ROOMS = [
         id: "obj_flow_whiteboard",
         label: "배선 화이트보드",
         pos: { left: "70%", top: "38%" },
-        icon: "Presentation",
         directPuzzleId: null,
         examine:
           "벽에 걸린 화이트보드. 모듈 이름과 화살표가 엉켜 있고, 누가 급하게 지우다 만 흔적이 있다.\n\n" +
@@ -450,8 +477,7 @@ export const ROOMS = [
       {
         id: "obj_rack_memo",
         label: "랙 옆 포스트잇",
-        pos: { left: "4%", top: "42%" },
-        icon: "StickyNote",
+        pos: { left: "8.3%", top: "43%" },
         directPuzzleId: null,
         examine:
           "랙 옆면에 붙은 포스트잇. 앞면엔 누가 휘갈긴 경고가 있다 — \"CHECK FAN ARRAY 2 - URGENT.\"\n" +
@@ -704,27 +730,23 @@ export const ROOMS = [
   },
 
   // =======================================================================
-  //  ROOM 3 — AI 코어 (STUB)
-  //  테마: 상급 · 함수/재귀/자료구조(스택·큐)/알고리즘 버그
-  //  권장: 추론도 더 복잡하게(3단 추론), 마지막 방답게 종합적인 버그.
+  //  ROOM 3 — AI 코어 (AI 답 검증)
+  //  테마: 상급 · 재귀 / 자료구조 / 알고리즘 — AI 답 검증
+  //  사물 = 퍼즐(Room 2형) + 각 퍼즐에 AI 코어의 답(ai.claim)과 근거가 붙는다.
+  //  AI 답 5개 중 3개는 근거 어딘가가 틀렸고(stairs·grid·tree), 2개는 맞다(latency·jobs).
+  //  "다 믿지도, 다 의심하지도" 못 하게 하는 것이 설계 의도. 정오는 answers와 비교해 파생.
+  //  탈출 코드: 3 0 2 3 4  /  AI 제안 코드(함정): 3 2 2 9 8
   // =======================================================================
   {
-    // ── Room 3: AI 코어 — AI 답 검증 ─────────────────────────────────────
-    //  사물 = 퍼즐(Room 2형) + 각 퍼즐에 AI 코어의 답(ai.claim)과 근거가 붙는다.
-    //  AI 답 5개 중 3개는 근거 어딘가가 틀렸고(stairs·grid·tree), 2개는 맞다(latency·jobs).
-    //  "다 믿지도, 다 의심하지도" 못 하게 하는 것이 설계 의도. 정오는 answers와 비교해 파생.
-    //  탈출 코드: 3 0 2 3 4  /  AI 제안 코드(함정): 3 2 2 9 8
-    //  ⚠️ 배경 room-aicore.jpg는 임시 이미지. 최종 배경을 만든 뒤 좌표를 다시 튜닝할 것.
     id: "aicore",
     name: "AI 코어",
-    artPlaceholder: true, // 임시 배경 — npm run check가 경고로 상기시킨다. 최종 배경 + 좌표 재튜닝 후 삭제.
     theme: "상급 · 재귀 / 자료구조 / 알고리즘 — AI 답 검증",
     order: 3,
     hasLocks: false,
     orderHintObjects: [],
     escape: {
       kind: "core",
-      pos: { left: "50%", top: "40%" }, // 방 한가운데 코어 (임시 좌표)
+      pos: { left: "50%", top: "39%" }, // 방 한가운데 매달린 코어 중심
       requiresAllSolved: true,
       lockout: { maxFailures: 3, seconds: [15, 30, 60] },
       aiSuggestion: true, // 터미널에서 AI가 자기 계산 코드(32298)를 권한다 — 함정
@@ -738,8 +760,7 @@ export const ROOMS = [
       {
         id: "obj_core_latency",
         label: "지연시간 모니터",
-        pos: { left: "14%", top: "28%" },
-        icon: "Activity",
+        pos: { left: "10.5%", top: "37%" },
         directPuzzleId: "pz_core_latency",
         examine:
           "코어 왼쪽 위의 지연시간 모니터. 화면 구석에 AI 코어의 답이 확신도와 함께 떠 있다.",
@@ -747,8 +768,7 @@ export const ROOMS = [
       {
         id: "obj_core_stairs",
         label: "캐시 노드",
-        pos: { left: "24%", top: "72%" },
-        icon: "Database",
+        pos: { left: "20%", top: "70%" },
         directPuzzleId: "pz_core_stairs",
         examine:
           "바닥 쪽 캐시 노드. AI가 \"확인할 필요 없습니다\"라고 찍어 둔 숫자가 깜빡인다.",
@@ -756,17 +776,15 @@ export const ROOMS = [
       {
         id: "obj_core_jobs",
         label: "작업 큐 스케줄러",
-        pos: { left: "86%", top: "28%" },
-        icon: "ListOrdered",
+        pos: { left: "91%", top: "49.5%" },
         directPuzzleId: "pz_core_jobs",
         examine:
-          "오른쪽 위 작업 큐 스케줄러. AI 코어가 꺼낼 순서를 이미 정해 두었다고 말한다.",
+          "오른쪽 벽의 작업 큐 스케줄러. AI 코어가 꺼낼 순서를 이미 정해 두었다고 말한다.",
       },
       {
         id: "obj_core_grid",
         label: "격자 스캐너",
-        pos: { left: "76%", top: "72%" },
-        icon: "Grid3x3",
+        pos: { left: "81%", top: "69%" },
         directPuzzleId: "pz_core_grid",
         examine:
           "격자 스캐너. 지도 화면 일부가 어둡게 꺼져 있다. AI는 \"스캔 완료\"라고 보고한다.",
@@ -774,17 +792,15 @@ export const ROOMS = [
       {
         id: "obj_core_tree",
         label: "모듈 트리 탐색기",
-        pos: { left: "50%", top: "82%" },
-        icon: "GitBranch",
+        pos: { left: "58.5%", top: "71.5%" },
         directPuzzleId: "pz_core_tree",
         examine:
-          "코어 바로 아래의 모듈 트리 탐색기. 같은 목록을 두 번 뽑았다는 로그가 남아 있다.",
+          "코어 아래쪽의 모듈 트리 탐색기. 같은 목록을 두 번 뽑았다는 로그가 남아 있다.",
       },
       {
         id: "obj_core_note",
         label: "과거의 내 메모",
-        pos: { left: "36%", top: "58%" },
-        icon: "StickyNote",
+        pos: { left: "36.2%", top: "66.5%" },
         directPuzzleId: null,
         examine:
           "모니터 테두리에 붙은 메모. 내 글씨다.\n\n\"코어는 답을 준다. 맞을 때도 있다. 문제는 틀릴 때도 똑같이 확신한다는 것. 근거를 한 줄씩 직접 따라가라. 맞으면 승인, 틀렸으면 네 손으로 고쳐라. 다 믿지도, 다 의심하지도 마라.\"",
@@ -1058,8 +1074,19 @@ export function escapeCodeOf(room) {
     .join("");
 }
 
-/** 채점용 정규화: 앞뒤 공백 제거 + 내부 공백 1칸 + 소문자 */
-export const normalize = (s) => (s || "").trim().replace(/\s+/g, " ").toLowerCase();
+/**
+ * 채점용 정규화: 앞뒤 공백 제거 + 내부 공백 1칸 + 소문자.
+ * 따옴표 밖의 괄호·쉼표·콜론·=·+ 주변 공백은 파이썬 의미에 영향이 없으므로 지운다
+ * (range(0,len(arr)) 과 range(0, len(arr)) 을 같은 답으로). "/ /" 는 // 가 아니므로 / 는 대상이 아니다.
+ */
+export const normalize = (s) =>
+  (s || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .split(/("[^"]*"|'[^']*')/)
+    .map((part, i) => (i % 2 ? part : part.replace(/ ?([()[\]{},:=+]) ?/g, "$1")))
+    .join("");
 
 /**
  * 맹신할 수 있었던 '틀린 AI 답'의 총수: ai.claim이 오답인 퍼즐 + aiSuggestion 함정이 있는 방.
@@ -1076,4 +1103,10 @@ export function aiTrapCount(language) {
 export function isCorrect(input, answers) {
   const n = normalize(input);
   return (answers || []).some((a) => normalize(a) === n);
+}
+
+/** 코드 첫 줄이 주석(# ...)이면 주석 텍스트를 돌려준다 (순서 추론 단서 요약용) */
+export function firstCommentOf(code) {
+  const first = (code || "").split("\n")[0]?.trim() ?? "";
+  return first.startsWith("#") ? first.replace(/^#\s*/, "") : null;
 }

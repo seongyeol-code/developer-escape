@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { escapeCodeOf } from '../data/content.js';
+import { sfx } from '../audio/sfx.js';
 
 const ROWS = [
   ['1', '2', '3'],
@@ -20,27 +21,43 @@ export default function Keypad({ room, dispatch, onClose }) {
 
   useEffect(() => () => timeouts.current.forEach(clearTimeout), []);
 
-  const after = (ms, fn) => { timeouts.current.push(setTimeout(fn, ms)); };
+  // 인증 성공 후 연출 중에 모달이 닫혀도(Esc·바깥 클릭·N) 탈출이 취소되지 않게, 언마운트 시 바로 넘긴다.
+  const exitPending = useRef(false);
+  const finishExit = useCallback(() => {
+    if (!exitPending.current) return;
+    exitPending.current = false;
+    dispatch({ type: 'ENTER_PAD' });
+  }, [dispatch]);
+  useEffect(() => finishExit, [finishExit]);
 
-  const pressDigit = d => {
-    if (locked || digits.length >= len) return;
-    setDigits(digits + d);
-  };
+  const after = useCallback((ms, fn) => {
+    timeouts.current.push(setTimeout(fn, ms));
+  }, []);
 
-  const pressDel = () => {
+  const pressDigit = useCallback(d => {
     if (locked) return;
-    setDigits(digits.slice(0, -1));
-  };
+    sfx.key();
+    setDigits(prev => (prev.length >= len ? prev : prev + d));
+  }, [locked, len]);
 
-  const submit = () => {
+  const pressDel = useCallback(() => {
+    if (locked) return;
+    sfx.key();
+    setDigits(prev => prev.slice(0, -1));
+  }, [locked]);
+
+  const submit = useCallback(() => {
     if (locked || digits.length !== len) return;
     setLocked(true);
     if (digits === code) {
       setFlash('ok');
-      after(400, () => dispatch({ type: 'ENTER_PAD' }));
+      sfx.unlock();
+      exitPending.current = true;
+      after(400, finishExit);
     } else {
       setFlash('err');
       setShake(true);
+      sfx.error();
       after(300, () => setShake(false));
       after(500, () => {
         setDigits('');
@@ -48,7 +65,7 @@ export default function Keypad({ room, dispatch, onClose }) {
         setLocked(false);
       });
     }
-  };
+  }, [locked, digits, len, code, finishExit, after]);
 
   useEffect(() => {
     const onKey = e => {
@@ -60,13 +77,15 @@ export default function Keypad({ room, dispatch, onClose }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [digits, locked]);
+  }, [locked, onClose, pressDigit, pressDel, submit]);
 
   return (
     <div className="de-overlay" onClick={onClose}>
       <div
         className={`kp-modal${shake ? ' kp-shake' : ''}`}
         onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-label="긴급 탈출 키패드"
       >
         <div className="kp-title">긴급 탈출 코드 입력</div>
 

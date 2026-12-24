@@ -93,8 +93,12 @@ for (const room of ROOMS) {
       if (!p.answers?.[lang]?.length) err(R, `${p.id}: ${lang} 정답 없음`);
       if (!p.code?.[lang]) err(R, `${p.id}: ${lang} 코드 없음`);
     }
+    if ((p.hints?.length ?? 0) < 3) warn(R, `${p.id}: 단계형 힌트가 3개 미만 (${p.hints?.length ?? 0}개)`);
     if (p.type === 'blank' && !p.code?.python?.includes('____')) err(R, `${p.id}: blank인데 코드에 ____ 없음`);
     if (p.answerFormat && !['code', 'output'].includes(p.answerFormat)) err(R, `${p.id}: answerFormat 값 이상`);
+  }
+  for (const x of [...room.objects, ...room.locks]) {
+    if ('icon' in x) warn(R, `${x.id}: 사용하지 않는 유물 필드 icon이 남아 있음`);
   }
 
   // ── 참조: 모든 퍼즐이 정확히 한 경로(자물쇠 또는 사물)로 열리는가 ──

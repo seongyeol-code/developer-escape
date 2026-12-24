@@ -134,18 +134,21 @@ developer-escape/
     ├─ main.jsx
     ├─ App.jsx              ← 화면 라우팅(start/room/win) + reducer 보유, <Room key={room.id}>
     ├─ dev.js               ← 개발 전용 플래그 (hotspot 디버그 오버레이)
+    ├─ audio/
+    │   └─ sfx.js           ← Web Audio API 경량 합성 효과음 + 음소거 토글
     ├─ data/
     │   └─ content.js       ← GAME, ROOMS, 헬퍼 (콘텐츠 = 데이터)
     ├─ state/
-    │   └─ gameReducer.js   ← 상태/액션/셀렉터
+    │   └─ gameReducer.js   ← 상태/액션/셀렉터 + localStorage 자동 저장/복원
     ├─ components/
-    │   ├─ StartScreen.jsx
-    │   ├─ Room.jsx         ← 방 렌더 + stage/plane + Object/Lock/탈출 인터페이스 배치
+    │   ├─ StartScreen.jsx  ← 시작/이어하기 화면
+    │   ├─ Room.jsx         ← 방 렌더 + stage/plane + 상단 타이머/노트/음소거 + hotspot 배치
     │   ├─ Hotspot.jsx      ← Lock·탈출 인터페이스(image/console/core) 클릭 영역
-    │   ├─ ObjectHotspot.jsx← 사물 클릭 영역 (발견 전 숨김)
+    │   ├─ ObjectHotspot.jsx← 사물 클릭 영역 (발견 전 숨김, 해결 배지 구분)
     │   ├─ ExamineModal.jsx ← 사물 조사(단서 텍스트)
     │   ├─ LockModal.jsx    ← 잠물쇠 riddle 입력 + 힌트
     │   ├─ PuzzleModal.jsx  ← 코드 문제 풀기 + 힌트 + 파일명 탭 + 장면 묘사 + AI 응답 패널
+    │   ├─ NoteModal.jsx    ← 조사 노트(N): 발견 단서·코드 자리/복구 모듈(첫 줄 주석) 요약
     │   ├─ Keypad.jsx       ← Room 1 물리 키패드 (자릿수는 코드 길이에서 파생)
     │   ├─ ConsoleTerminal.jsx ← 터미널형 탈출(Room 2 콘솔·Room 3 코어): 게이트 + 잠금 + AI 제안 함정
     │   ├─ DebugTag.jsx     ← hotspot 실제 hit 영역 표시 (개발 전용)
@@ -161,7 +164,8 @@ developer-escape/
 
 - React 19 + Vite, JavaScript(.jsx). 상태는 `useReducer`.
 - `lucide-react` (아이콘). 무거운 게임엔진(Phaser 등) 쓰지 않는다 → 본질이 논리/UI 게임이라 불필요.
-- 브라우저 저장소(localStorage 등) 미사용. 진행 상태는 메모리(reducer). (세이브 기능은 추후 옵션.)
+- 진행 상태는 `localStorage`에 자동 저장(이어하기 지원, 엔딩 도달 시 자동 삭제). 음소거 설정도 유지.
+- 효과음은 외부 음원 없이 Web Audio API로 경량 합성 (`src/audio/sfx.js`).
 - 폰트: Space Grotesk(UI) + JetBrains Mono(코드).
 
 ## 9. 빌드 · 배포 파이프라인 (VS Code + Claude Code → GitHub → Vercel)

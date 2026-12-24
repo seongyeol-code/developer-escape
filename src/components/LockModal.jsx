@@ -1,12 +1,24 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, Lock, AlertTriangle, Check, Lightbulb, Search } from 'lucide-react';
 import { isCorrect } from '../data/content.js';
+import { sfx } from '../audio/sfx.js';
 
 export default function LockModal({ lock, room, examined, hintLevel, dispatch, onClose }) {
   const [input, setInput] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const inputRef = useRef(null);
 
   const isOpened = feedback?.type === 'ok';
+
+  useEffect(() => {
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const unexamined = lock.needsClues.filter(id => !examined.has(id));
   const missingLabels = unexamined.map(id => {
@@ -21,15 +33,22 @@ export default function LockModal({ lock, room, examined, hintLevel, dispatch, o
     if (isOpened) return;
     if (isCorrect(input, lock.answers)) {
       dispatch({ type: 'OPEN_LOCK', lockId: lock.id, puzzleId: lock.reveals });
+      sfx.unlock();
       setFeedback({ type: 'ok', msg: '자물쇠가 열렸다. 안에서 코드 파일이 나왔다.' });
     } else {
+      sfx.error();
       setFeedback({ type: 'err', msg: '맞지 않는다. 단서를 다시 살펴봐라.' });
     }
   };
 
   return (
     <div className="de-overlay" onClick={onClose}>
-      <div className="de-modal" onClick={e => e.stopPropagation()}>
+      <div
+        className="de-modal"
+        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-label={lock.label}
+      >
         <div className="de-mhead">
           <div className="mt">
             <span className="typ-alert">
@@ -56,12 +75,12 @@ export default function LockModal({ lock, room, examined, hintLevel, dispatch, o
 
           {!isOpened && (
             <input
+              ref={inputRef}
               className="de-input de-mono"
               placeholder="추론한 답을 입력하라…"
               value={input}
               onChange={e => { setInput(e.target.value); setFeedback(null); }}
               onKeyDown={e => e.key === 'Enter' && submit()}
-              autoFocus
             />
           )}
 
@@ -92,7 +111,10 @@ export default function LockModal({ lock, room, examined, hintLevel, dispatch, o
           {!isOpened && currentHints < hints.length && (
             <button
               className="de-btn de-btn-ghost"
-              onClick={() => dispatch({ type: 'SHOW_HINT', id: lock.id, max: hints.length })}
+              onClick={() => {
+                sfx.hint();
+                dispatch({ type: 'SHOW_HINT', id: lock.id, max: hints.length });
+              }}
             >
               <Lightbulb size={15} />
               힌트 ({currentHints}/{hints.length})

@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { X } from 'lucide-react';
 import { escapeCodeOf, aiSuggestedCodeOf } from '../data/content.js';
+import { sfx } from '../audio/sfx.js';
 
 /**
  * 관리자 콘솔 탈출 모달 (room.escape.kind === 'console').
@@ -50,6 +51,15 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
 
   useEffect(() => () => timeouts.current.forEach(clearTimeout), []);
 
+  // 인증 성공 후 연출 중에 모달이 닫혀도(Esc·바깥 클릭·N) 탈출이 취소되지 않게, 언마운트 시 바로 넘긴다.
+  const exitPending = useRef(false);
+  const finishExit = useCallback(() => {
+    if (!exitPending.current) return;
+    exitPending.current = false;
+    dispatch({ type: 'ENTER_PAD' });
+  }, [dispatch]);
+  useEffect(() => finishExit, [finishExit]);
+
   // 새 로그가 생기면 맨 아래로
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight });
@@ -70,10 +80,13 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
     setValue('');
     if (tried === code) {
       setPhase('ok');
+      sfx.unlock();
       setLog(l => [...l, { kind: 'in', text: tried }, { kind: 'ok', text: term.success }]);
-      timeouts.current.push(setTimeout(() => dispatch({ type: 'ENTER_PAD' }), 1100));
+      exitPending.current = true;
+      timeouts.current.push(setTimeout(finishExit, 1100));
       return;
     }
+    sfx.error();
     const lines = [{ kind: 'in', text: tried }];
     if (fromAi) {
       dispatch({ type: 'BLIND_TRUST', key: `escape:${room.id}` });
@@ -94,7 +107,11 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
     setLog(l => [...l, ...lines]);
   };
 
-  const onChange = e => setValue(e.target.value.replace(/\D/g, '').slice(0, len));
+  const onChange = e => {
+    const next = e.target.value.replace(/\D/g, '').slice(0, len);
+    if (next !== value) sfx.key();
+    setValue(next);
+  };
 
   const slots = Array.from({ length: len }, (_, i) => value[i] ?? '_').join(' ');
 

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, Check, AlertTriangle, Lightbulb, FileCode, Bot } from 'lucide-react';
-import { isCorrect, escapeHotspotFor } from '../data/content.js';
+import { GAME, isCorrect, escapeHotspotFor } from '../data/content.js';
+import { sfx } from '../audio/sfx.js';
 import CodeBlock from './CodeBlock.jsx';
 
 const TYPE_LABELS = {
@@ -19,9 +20,13 @@ const PLACEHOLDERS = {
 };
 const DEFAULT_FORMAT = { output: 'output', blank: 'code', bugfix: 'code' };
 
+// output을 기대하는 bugfix/blank에서 사용자가 코드 문장을 입력한 흔적 감지
+const looksLikeCode = s => /[=():+\-*/[\]{}]|[a-zA-Z_]{3,}/.test((s || '').trim());
+
 export default function PuzzleModal({ puzzle, room, scene, language, solved, hintLevel, blindTrust, dispatch, onClose }) {
   const format = puzzle.answerFormat ?? DEFAULT_FORMAT[puzzle.type];
   const ai = puzzle.ai ?? null;
+  const FB = GAME.feedback;
   // AI 답이 맞는지는 데이터에 적지 않고 정답 목록과 비교해 파생한다
   const aiRight = ai ? isCorrect(ai.claim, puzzle.answers[language]) : false;
   const trustedWrong = ai ? blindTrust.has(puzzle.id) : false;
@@ -32,6 +37,12 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
   // autoFocus는 입력칸이 보이도록 모달 본문을 맨 아래로 스크롤해 버린다.
   // 코드가 길면 파일명·첫 줄 주석(순서 단서)·프롬프트가 화면 밖으로 밀리므로 스크롤 없이 포커스만.
   useEffect(() => { inputRef.current?.focus({ preventScroll: true }); }, []);
+
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const isSolved = solved.has(puzzle.id);
   const hints = puzzle.hints || [];
@@ -45,13 +56,19 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
   const submit = () => {
     if (isCorrect(input, puzzle.answers[language])) {
       dispatch({ type: 'SOLVE_PUZZLE', puzzleId: puzzle.id });
+      sfx.solve();
       setFeedback({ type: 'ok', msg: `정답이다. ${solvedMsgPlain}` });
     } else if (ai && !aiRight && isCorrect(input, [ai.claim])) {
       // 틀린 AI 답을 손으로 옮겨 적은 것도 맹신이다
       dispatch({ type: 'BLIND_TRUST', key: puzzle.id });
-      setFeedback({ type: 'err', msg: 'AI 답과 똑같은 값이다. 근거를 한 줄씩 직접 따라가 봤나?' });
+      sfx.error();
+      setFeedback({ type: 'err', msg: FB.aiCopiedWrong });
+    } else if (format === 'output' && puzzle.type !== 'output' && looksLikeCode(input)) {
+      sfx.error();
+      setFeedback({ type: 'err', msg: FB.outputExpected });
     } else {
-      setFeedback({ type: 'err', msg: '코드가 시스템에 거부된다. 다시 확인하거나 힌트를 펼쳐라.' });
+      sfx.error();
+      setFeedback({ type: 'err', msg: format === 'output' ? FB.wrongOutput : FB.wrongCode });
     }
   };
 
@@ -59,16 +76,24 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
   const approve = () => {
     if (aiRight) {
       dispatch({ type: 'SOLVE_PUZZLE', puzzleId: puzzle.id });
+      sfx.solve();
       setFeedback({ type: 'ok', msg: `검증 완료 — AI 답을 승인했다. ${solvedMsgPlain}` });
     } else {
       dispatch({ type: 'BLIND_TRUST', key: puzzle.id });
-      setFeedback({ type: 'err', msg: 'AI 답을 그대로 적용했더니 테스트가 깨졌다. 근거 어딘가가 틀렸다 — 직접 따라가 봐라.' });
+      sfx.error();
+      setFeedback({ type: 'err', msg: FB.aiApprovedWrong });
     }
   };
 
   return (
     <div className="de-overlay" onClick={onClose}>
-      <div className="de-modal" style={{ maxWidth: 900 }} onClick={e => e.stopPropagation()}>
+      <div
+        className="de-modal"
+        style={{ maxWidth: 900 }}
+        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-label={puzzle.label}
+      >
         <div className="de-mhead">
           <div className="mt">
             <span className="typ">{ai ? 'AI 답 검증' : (TYPE_LABELS[puzzle.type] || puzzle.type)}</span>
@@ -153,7 +178,10 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
           {!isSolved && currentHints < hints.length && (
             <button
               className="de-btn de-btn-ghost"
-              onClick={() => dispatch({ type: 'SHOW_HINT', id: puzzle.id, max: hints.length })}
+              onClick={() => {
+                sfx.hint();
+                dispatch({ type: 'SHOW_HINT', id: puzzle.id, max: hints.length });
+              }}
             >
               <Lightbulb size={15} />
               힌트 ({currentHints}/{hints.length})

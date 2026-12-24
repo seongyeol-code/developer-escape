@@ -1,21 +1,28 @@
-import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { ChevronRight, BookOpen, Volume2, VolumeX, Clock, Home } from 'lucide-react';
 import { escapeHotspotFor } from '../data/content.js';
+import { formatDuration } from '../state/gameReducer.js';
+import { isMuted, setMuted, sfx } from '../audio/sfx.js';
 import Hotspot from './Hotspot.jsx';
 import ObjectHotspot from './ObjectHotspot.jsx';
 import ExamineModal from './ExamineModal.jsx';
 import LockModal from './LockModal.jsx';
 import PuzzleModal from './PuzzleModal.jsx';
+import NoteModal from './NoteModal.jsx';
 import Keypad from './Keypad.jsx';
 import ConsoleTerminal from './ConsoleTerminal.jsx';
 
-export default function Room({ room, state, dispatch }) {
+export default function Room({ room, state, dispatch, onGoHome }) {
   const [examining, setExamining] = useState(null);
   const [lockingId, setLockingId] = useState(null);
   const [puzzleId, setPuzzleId]   = useState(null);
   const [padOpen, setPadOpen]     = useState(false);
-  const [introDone, setIntroDone] = useState(false);
+  const [noteOpen, setNoteOpen]   = useState(false);
+  const [introDone, setIntroDone] = useState(
+    () => state.discovered.size > 0 || state.solvedPuzzles.size > 0 || state.roomCleared.has(room.id)
+  );
   const [ripple, setRipple]       = useState(null);
+  const [muted, setMutedState]    = useState(() => isMuted());
 
   const { discovered, examined, unlockedLocks, solvedPuzzles, hintLevel, language } = state;
 
@@ -25,12 +32,45 @@ export default function Room({ room, state, dispatch }) {
   const totalPuzzles    = room.puzzles.length;
   const discoveredCount = room.objects.filter(o => discovered.has(o.id)).length;
   const totalObjects    = room.objects.length;
+  const anyModalOpen    = Boolean(examining || lockingId || puzzleId || padOpen || noteOpen);
+
+  // N 키로 조사 노트 토글 (입력칸에 포커스가 있을 땐 무시)
+  // e.key는 한글 입력 상태에서 'ㅜ'/'Process'가 되므로 물리 키(e.code)로 판정한다.
+  useEffect(() => {
+    const onKey = e => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code !== 'KeyN' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (!introDone) return;
+      e.preventDefault();
+      sfx.click();
+      if (!noteOpen) {
+        setExamining(null);
+        setLockingId(null);
+        setPuzzleId(null);
+        setPadOpen(false);
+      }
+      setNoteOpen(!noteOpen);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [introDone, noteOpen]);
 
   // ── handlers ──────────────────────────────────────────────────────────────
 
+  const toggleMute = () => {
+    const next = setMuted(!muted);
+    setMutedState(next);
+    if (!next) sfx.click();
+  };
+
   const openObject = obj => {
+    const isNew = !discovered.has(obj.id);
     dispatch({ type: 'DISCOVER', objectId: obj.id });
     dispatch({ type: 'EXAMINE',  objectId: obj.id });
+    if (isNew) sfx.discover();
+    else sfx.click();
+
     if (obj.directPuzzleId) {
       // 자물쇠 없는 방(Room2형): 사물 = 곧 퍼즐. ExamineModal 건너뛰고 바로 연다.
       const puzzle = room.puzzles.find(p => p.id === obj.directPuzzleId);
@@ -41,6 +81,7 @@ export default function Room({ room, state, dispatch }) {
   };
 
   const openLock = lock => {
+    sfx.click();
     if (unlockedLocks.has(lock.id)) {
       const puzzle = room.puzzles.find(p => p.id === lock.reveals);
       if (puzzle) setPuzzleId(puzzle.id);
@@ -54,9 +95,15 @@ export default function Room({ room, state, dispatch }) {
     setRipple({ x: e.clientX - rect.left, y: e.clientY - rect.top, key: Date.now() });
   };
 
+  const closeKeypad = useCallback(() => setPadOpen(false), []);
+  const closeNote = useCallback(() => setNoteOpen(false), []);
+
   // ── hotspot state classes ──────────────────────────────────────────────────
 
-  const lockClass = lock => unlockedLocks.has(lock.id) ? 'lock-unlocked' : 'lock-locked';
+  const lockClass = lock => {
+    if (!unlockedLocks.has(lock.id)) return 'lock-locked';
+    return solvedPuzzles.has(lock.reveals) ? 'lock-solved' : 'lock-unlocked';
+  };
 
   // ── active data ────────────────────────────────────────────────────────────
 
@@ -74,6 +121,15 @@ export default function Room({ room, state, dispatch }) {
       {/* ── top bar ─────────────────────────────────────────────────────── */}
       <div className="de-topbar">
         <div className="left">
+          <button
+            type="button"
+            className="de-icon-btn"
+            onClick={onGoHome}
+            title="시작 화면으로 (진행 자동 저장)"
+            aria-label="시작 화면으로"
+          >
+            <Home size={15} />
+          </button>
           <span className="de-tag">
             <span className="dot" />
             시스템 이상 · 원인 불명
@@ -81,6 +137,10 @@ export default function Room({ room, state, dispatch }) {
           <span className="de-room-name">{room.name}</span>
         </div>
         <div className="de-topbar-right">
+          <span className="de-timer de-mono" title="경과 시간 (제한 없음)">
+            <Clock size={13} />
+            {formatDuration(state.elapsedSec)}
+          </span>
           <span className="de-clue-counter">
             숨은 단서 <b>{discoveredCount}</b> / {totalObjects}
           </span>
@@ -92,6 +152,25 @@ export default function Room({ room, state, dispatch }) {
           <div className="de-progress">
             해결한 코드 <b>{solvedCount}</b> / {totalPuzzles}
           </div>
+          <button
+            type="button"
+            className="de-note-btn"
+            onClick={() => { sfx.click(); setNoteOpen(true); }}
+            title="조사 노트 열기 (단축키 N)"
+            aria-label="조사 노트 열기"
+          >
+            <BookOpen size={14} />
+            <span>노트</span>
+          </button>
+          <button
+            type="button"
+            className="de-icon-btn"
+            onClick={toggleMute}
+            title={muted ? '효과음 켜기' : '효과음 끄기'}
+            aria-label={muted ? '효과음 켜기' : '효과음 끄기'}
+          >
+            {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+          </button>
         </div>
       </div>
 
@@ -109,7 +188,7 @@ export default function Room({ room, state, dispatch }) {
                 <button
                   className="de-btn de-btn-primary"
                   style={{ maxWidth: 240, margin: '0 auto' }}
-                  onClick={e => { e.stopPropagation(); setIntroDone(true); }}
+                  onClick={e => { e.stopPropagation(); sfx.click(); setIntroDone(true); }}
                 >
                   조사 시작 <ChevronRight size={18} />
                 </button>
@@ -131,11 +210,11 @@ export default function Room({ room, state, dispatch }) {
               />
             ))}
 
-            {/* 탈출 인터페이스 hotspot — 방마다 종류가 다르다 (keypad 이미지 / console 단말기) */}
+            {/* 탈출 인터페이스 hotspot — 방마다 종류가 다르다 (keypad 이미지 / console 단말기 / core 링) */}
             <Hotspot
               data={escape}
-              stateClass="pad-hotspot"
-              onClick={() => setPadOpen(true)}
+              stateClass={`pad-hotspot${solvedCount === totalPuzzles ? ' escape-ready' : ''}`}
+              onClick={() => { sfx.click(); setPadOpen(true); }}
             />
 
             {/* objects — 발견 전 완전히 숨김, ambient glow만. 겹침 시 locks보다 우선 */}
@@ -145,6 +224,7 @@ export default function Room({ room, state, dispatch }) {
                 data={obj}
                 discovered={discovered.has(obj.id)}
                 examined={examined.has(obj.id)}
+                solved={obj.directPuzzleId ? solvedPuzzles.has(obj.directPuzzleId) : false}
                 onClick={() => openObject(obj)}
               />
             ))}
@@ -195,6 +275,19 @@ export default function Room({ room, state, dispatch }) {
         />
       )}
 
+      {noteOpen && (
+        <NoteModal
+          room={room}
+          language={language}
+          examined={examined}
+          unlockedLocks={unlockedLocks}
+          solvedPuzzles={solvedPuzzles}
+          onSelectPuzzle={id => { setNoteOpen(false); setPuzzleId(id); }}
+          onSelectObject={id => { setNoteOpen(false); setExamining(id); }}
+          onClose={closeNote}
+        />
+      )}
+
       {/* 터미널형(console·core)은 ConsoleTerminal, 그 외(keypad)는 물리 키패드 */}
       {padOpen && escape.terminal && (
         <ConsoleTerminal
@@ -203,7 +296,7 @@ export default function Room({ room, state, dispatch }) {
           solvedPuzzles={solvedPuzzles}
           escapeGuard={state.escapeGuard}
           dispatch={dispatch}
-          onClose={() => setPadOpen(false)}
+          onClose={closeKeypad}
         />
       )}
 
@@ -211,8 +304,15 @@ export default function Room({ room, state, dispatch }) {
         <Keypad
           room={room}
           dispatch={dispatch}
-          onClose={() => setPadOpen(false)}
+          onClose={closeKeypad}
         />
+      )}
+
+      {/* 스크린리더용 진행 안내 */}
+      {!anyModalOpen && solvedCount === totalPuzzles && (
+        <div className="de-sr-only" aria-live="polite">
+          모든 코드가 해결되었습니다. {escape.label}을 열어 탈출 코드를 입력하세요.
+        </div>
       )}
     </>
   );

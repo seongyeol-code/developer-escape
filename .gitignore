@@ -23,5 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# Claude Code 로컬 설정 (개인 환경)
+# Claude Code 로컬 설정 및 리포트 (개인 환경)
 .claude/settings.local.json
+Claude outputs/
