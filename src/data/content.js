@@ -1114,6 +1114,13 @@ export function aiTrapCount(language) {
   }, 0);
 }
 
+/** 플레이어가 바로잡은 'AI의 틀린 답' 수: ai.claim이 오답인 퍼즐 중 해결한 것. 코어 빛의 불안정 단계. */
+export function caughtAiCount(room, solvedPuzzles, language) {
+  return room.puzzles.filter(
+    p => p.ai && solvedPuzzles.has(p.id) && !isCorrect(p.ai.claim, p.answers[language])
+  ).length;
+}
+
 /** 정답 판정 (단서 잠물쇠 / 퍼즐 공용) */
 export function isCorrect(input, answers) {
   const n = normalize(input);

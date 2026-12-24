@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ChevronRight, BookOpen, Volume2, VolumeX, Clock, Home } from 'lucide-react';
-import { escapeHotspotFor } from '../data/content.js';
+import { caughtAiCount, escapeHotspotFor } from '../data/content.js';
 import { formatDuration } from '../state/gameReducer.js';
 import { isMuted, setMuted, sfx } from '../audio/sfx.js';
 import { startAmbience } from '../audio/ambience.js';
 import Hotspot from './Hotspot.jsx';
 import ObjectHotspot from './ObjectHotspot.jsx';
+import CoreLight from './CoreLight.jsx';
 import ExamineModal from './ExamineModal.jsx';
 import LockModal from './LockModal.jsx';
 import PuzzleModal from './PuzzleModal.jsx';
@@ -204,6 +205,15 @@ export default function Room({ room, state, dispatch, onGoHome }) {
             className="de-plane"
             style={{ backgroundImage: `url('/assets/rooms/room-${room.id}.jpg')` }}
           >
+            {/* AI의 틀린 답을 바로잡을 때마다 코어 빛이 불안정해진다. hotspot보다 아래에 깔린다 */}
+            {escape.renderAs === 'core' && (
+              <CoreLight
+                pos={escape.pos}
+                caught={caughtAiCount(room, solvedPuzzles, language)}
+                paused={anyModalOpen}
+              />
+            )}
+
             {/* locks — hasLocks:false인 방(Room2형)은 자물쇠 층 자체가 없어 순회하지 않음 */}
             {room.hasLocks !== false && room.locks.map(lock => (
               <Hotspot

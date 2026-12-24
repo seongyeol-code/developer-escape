@@ -146,6 +146,7 @@ developer-escape/
     │   ├─ Room.jsx         ← 방 렌더 + stage/plane + 상단 타이머/노트/음소거 + hotspot 배치
     │   ├─ Hotspot.jsx      ← Lock·탈출 인터페이스(image/console/core) 클릭 영역
     │   ├─ ObjectHotspot.jsx← 사물 클릭 영역 (발견 전 숨김, 해결 배지 구분)
+    │   ├─ CoreLight.jsx    ← Room 3 코어 빛: 바로잡은 AI 오답 수(0~3)만큼 불안정해짐
     │   ├─ ExamineModal.jsx ← 사물 조사(단서 텍스트)
     │   ├─ LockModal.jsx    ← 잠물쇠 riddle 입력 + 힌트
     │   ├─ PuzzleModal.jsx  ← 코드 문제 풀기 + 힌트 + 파일명 탭 + 장면 묘사 + AI 응답 패널

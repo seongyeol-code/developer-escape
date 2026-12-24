@@ -519,6 +519,55 @@ body { background: #0c0f14; }
 }
 @media (prefers-reduced-motion: reduce) { .core-ring { animation: none; } }
 
+/* ── AI 코어 불안정 (CoreLight.jsx) ─────────────────────
+   바로잡은 AI 오답 수에 따라 lv1~3. 색(tint) · 번지는 빛(spill) · 꺼질 듯한 어둠(dim) · 1회 번쩍임(surge).
+   ⚠️ 광과민성: 깜빡임은 1초에 3번을 넘기지 않는다. 주기를 줄이거나 키프레임을 늘릴 때 꼭 확인할 것. */
+.core-fx { position: absolute; inset: 0; pointer-events: none; }
+.core-tint {
+  mix-blend-mode: color; opacity: var(--tint);
+  background: radial-gradient(circle at var(--cx) var(--cy), rgb(255,52,72) 0, rgba(255,52,72,.85) 9cqw, transparent 24cqw);
+}
+.core-spill {
+  mix-blend-mode: screen; --peak: var(--spill);
+  background: radial-gradient(circle at var(--cx) var(--cy), rgba(255,70,90,.55) 0, rgba(190,30,60,.28) 14cqw, transparent 46cqw);
+  animation: core-spill var(--cycle) ease-in-out infinite;
+}
+.core-dim {
+  mix-blend-mode: multiply; --peak: var(--dim);
+  background: radial-gradient(circle at var(--cx) var(--cy), rgb(10,4,14) 0, rgb(26,12,30) 16cqw, rgb(70,56,78) 60cqw);
+  opacity: 0; animation: core-dim var(--cycle) linear infinite;
+}
+.core-lv1 { --tint: .3;  --spill: .35; --dim: .4;  --cycle: 7s; }
+.core-lv2 { --tint: .6;  --spill: .6;  --dim: .58; --cycle: 5s; }
+.core-lv3 { --tint: .92; --spill: .95; --dim: .74; --cycle: 3.6s; }
+@keyframes core-spill {
+  0%, 100% { opacity: calc(var(--peak) * .55); }
+  45%      { opacity: var(--peak); }
+  70%      { opacity: calc(var(--peak) * .7); }
+}
+@keyframes core-dim {
+  0%, 48%, 60%, 74%, 100% { opacity: 0; }
+  53%      { opacity: calc(var(--peak) * .6); }
+  66%      { opacity: var(--peak); }
+  86%      { opacity: calc(var(--peak) * .35); }
+}
+.core-surge {
+  mix-blend-mode: screen; opacity: 0;
+  background: radial-gradient(circle at var(--cx) var(--cy), rgba(255,235,240,.95) 0, rgba(255,90,110,.6) 12cqw, transparent 52cqw);
+  animation: core-surge 1.5s .25s ease-out both;
+}
+@keyframes core-surge {
+  0%   { opacity: 0; }
+  12%  { opacity: .85; }
+  34%  { opacity: .12; }
+  52%  { opacity: .45; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .core-spill { animation: none; opacity: var(--spill); }
+  .core-dim, .core-surge { display: none; }
+}
+
 /* 터미널 테마: AI 코어 (보라) */
 .ct-modal.ct-theme-core { border-color: var(--violet-dim); background: #08050f; color: #dcc8ff;
   box-shadow: 0 0 0 1px rgba(185,140,255,.08), 0 0 60px -12px rgba(185,140,255,.5), 0 30px 80px -30px #000; }
@@ -898,5 +947,5 @@ body { background: #0c0f14; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
