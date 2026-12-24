@@ -74,9 +74,8 @@ if (!GAME.ending?.verdicts?.some(v => v.min === 0)) err('GAME', 'ending.verdicts
 for (const v of GAME.ending?.verdicts ?? []) {
   if (!v.title || !v.text) err('GAME', `ending.verdicts(min: ${v.min}): title·text 필수`);
 }
-for (const [k, tokens] of [['body', ['{codes}']], ['bodySkipped', ['{codes}', '{left}']]]) {
-  tokens.filter(t => !GAME.ending?.[k]?.includes(t)).forEach(t => err('GAME', `ending.${k}에 ${t} 자리가 없다`));
-}
+if (!GAME.ending?.body) err('GAME', 'ending.body 없음');
+if (!GAME.ending?.bodySkipped?.includes('{left}')) err('GAME', 'ending.bodySkipped에 {left} 자리가 없다');
 
 for (const room of ROOMS) {
   const R = room.id;

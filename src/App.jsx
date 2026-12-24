@@ -1,6 +1,6 @@
 import { useReducer, useEffect, useState } from 'react';
 import { Check, Clock, Code2, Lightbulb, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { ROOMS, GAME, escapeCodeOf, aiTrapCount } from './data/content.js';
+import { ROOMS, GAME, aiTrapCount } from './data/content.js';
 import {
   gameReducer,
   makeInitialState,
@@ -118,11 +118,10 @@ function WinScreen({
   onReset,
 }) {
   const E = GAME.ending;
-  const cleared = ROOMS.filter(r => clearedRooms.has(r.id)).sort((a, b) => a.order - b.order);
-  const codes = cleared.map(r => escapeCodeOf(r)).join(' · ');
+  const cleared = ROOMS.filter(r => clearedRooms.has(r.id));
   const totalPuzzles = cleared.reduce((sum, r) => sum + r.puzzles.length, 0);
   const left = Math.max(0, totalPuzzles - totalSolvedCount);
-  const [before, after] = (left > 0 ? E.bodySkipped : E.body).replace('{left}', left).split('{codes}');
+  const body = (left > 0 ? E.bodySkipped : E.body).replace('{left}', left);
 
   // AI 검증 퍼즐이 있으면 맹신 횟수로 마지막 한 줄을 고른다
   const traps = aiTrapCount(language);
@@ -141,9 +140,7 @@ function WinScreen({
       </div>
       <div className="big">{E.title}</div>
       <p>
-        {before}
-        <b style={{ color: 'var(--cyan)' }}>{codes}</b>
-        {after}
+        {body}
         <br /><br />
         {verdict && <b className={`de-rank de-verdict ${verdict.tone}`}>「{verdict.title}」</b>}
         <span className={verdict ? `de-verdict ${verdict.tone}` : undefined}>{closing}</span>
