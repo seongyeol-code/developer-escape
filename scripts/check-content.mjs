@@ -13,6 +13,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { GAME, ROOMS, escapeCodeOf, escapeHotspotFor, aiSuggestedCodeOf, isCorrect } from '../src/data/content.js';
+import { AMBIENCES } from '../src/audio/ambience.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -83,6 +84,8 @@ for (const room of ROOMS) {
     warn(R, '퍼즐 0개 — 미구현 방으로 보고 나머지 검사를 건너뛴다');
     continue;
   }
+
+  if (!AMBIENCES[room.ambience]) err(R, `ambience '${room.ambience}'가 audio/ambience.js에 없다`);
 
   // ── id 유일성 ──
   const ids = [...room.objects, ...room.locks, ...room.puzzles].map(x => x.id);
@@ -216,6 +219,14 @@ for (const room of ROOMS) {
 
   console.log(`✓ ${R}: 퍼즐 ${room.puzzles.length}, 사물 ${room.objects.length}, 자물쇠 ${room.hasLocks === false ? 0 : room.locks.length}, 탈출 ${kind} · 코드 ${escapeCodeOf(room).length}자리`);
 }
+
+// 화면 문구에는 긴 줄표(—)를 쓰지 않는다
+const findDash = (v, path) => {
+  if (typeof v === 'string') { if (v.includes('—')) warn('문구', `${path}: 긴 줄표(—) 사용`); }
+  else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => findDash(x, `${path}.${k}`));
+};
+findDash(GAME, 'GAME');
+ROOMS.forEach(r => findDash(r, r.id));
 
 for (const w of warns) console.log(`⚠ ${w}`);
 for (const e of errors) console.log(`✗ ${e}`);

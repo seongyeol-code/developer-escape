@@ -95,7 +95,7 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
     if (escape.lockout) {
       const failuresAfter = escapeGuard.failures + 1;
       if (failuresAfter >= maxFailures) {
-        lines.push({ kind: 'err', text: `✗ 인증 실패 (${maxFailures}/${maxFailures}) — 연속 실패로 콘솔을 잠근다.` });
+        lines.push({ kind: 'err', text: `✗ 인증 실패 (${maxFailures}/${maxFailures}) 연속 실패로 콘솔을 잠근다.` });
       } else {
         lines.push({ kind: 'err', text: `✗ 인증 실패 (${failuresAfter}/${maxFailures})` });
       }
@@ -159,7 +159,7 @@ export default function ConsoleTerminal({ room, escape, solvedPuzzles, escapeGua
 
               {locked ? (
                 <p className="ct-line ct-warn">
-                  [lock] 콘솔 잠김 — {Math.ceil(lockedMs / 1000)}초 후 재시도
+                  [lock] 콘솔 잠김. {Math.ceil(lockedMs / 1000)}초 후 재시도
                 </p>
               ) : phase === 'idle' && (
                 <label className="ct-line ct-prompt">

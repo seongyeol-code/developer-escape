@@ -77,7 +77,7 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
     if (aiRight) {
       dispatch({ type: 'SOLVE_PUZZLE', puzzleId: puzzle.id });
       sfx.solve();
-      setFeedback({ type: 'ok', msg: `검증 완료 — AI 답을 승인했다. ${solvedMsgPlain}` });
+      setFeedback({ type: 'ok', msg: `검증 완료. AI 답을 승인했다. ${solvedMsgPlain}` });
     } else {
       dispatch({ type: 'BLIND_TRUST', key: puzzle.id });
       sfx.error();
@@ -131,7 +131,7 @@ export default function PuzzleModal({ puzzle, room, scene, language, solved, hin
                     : `검증 결과: AI 답은 틀렸다. 실제 출력은 ${puzzle.answers[language][0]}.`}
                 </p>
               ) : trustedWrong && (
-                <p className="ai-verdict wrong">승인했다가 실패한 답 — 근거 어딘가에 오류가 있다.</p>
+                <p className="ai-verdict wrong">승인했다가 실패한 답이다. 근거 어딘가에 오류가 있다.</p>
               )}
             </div>
           )}

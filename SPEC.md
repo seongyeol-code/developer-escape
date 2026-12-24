@@ -135,7 +135,8 @@ developer-escape/
     ├─ App.jsx              ← 화면 라우팅(start/room/win) + reducer 보유, <Room key={room.id}>
     ├─ dev.js               ← 개발 전용 플래그 (hotspot 디버그 오버레이)
     ├─ audio/
-    │   └─ sfx.js           ← Web Audio API 경량 합성 효과음 + 음소거 토글
+    │   ├─ sfx.js           ← Web Audio API 경량 합성 효과음 + 음소거 토글
+    │   └─ ambience.js      ← 방별 배경음 합성 (room.ambience가 키)
     ├─ data/
     │   └─ content.js       ← GAME, ROOMS, 헬퍼 (콘텐츠 = 데이터)
     ├─ state/
@@ -165,7 +166,7 @@ developer-escape/
 - React 19 + Vite, JavaScript(.jsx). 상태는 `useReducer`.
 - `lucide-react` (아이콘). 무거운 게임엔진(Phaser 등) 쓰지 않는다 → 본질이 논리/UI 게임이라 불필요.
 - 진행 상태는 `localStorage`에 자동 저장(이어하기 지원, 엔딩 도달 시 자동 삭제). 음소거 설정도 유지.
-- 효과음은 외부 음원 없이 Web Audio API로 경량 합성 (`src/audio/sfx.js`).
+- 효과음과 방별 배경음은 외부 음원 없이 Web Audio API로 경량 합성 (`src/audio/`).
 - 폰트: Space Grotesk(UI) + JetBrains Mono(코드).
 
 ## 9. 빌드 · 배포 파이프라인 (VS Code + Claude Code → GitHub → Vercel)

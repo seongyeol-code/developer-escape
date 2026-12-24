@@ -108,6 +108,7 @@ body { background: #0c0f14; }
 .de-story {
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
   padding: 20px 22px; margin: 28px 0; line-height: 1.65; color: #cdd6e0; font-size: 15px;
+  white-space: pre-line; word-break: keep-all;
 }
 .de-story b    { color: var(--cyan); font-weight: 600; }
 .de-story .warn { color: var(--alert); font-weight: 600; }
@@ -557,6 +558,7 @@ body { background: #0c0f14; }
 }
 .de-intro-box p {
   color: #cdd6e0; line-height: 1.7; font-size: 15px; margin-bottom: 20px;
+  white-space: pre-line; word-break: keep-all;
 }
 
 /* ── modal ──────────────────────────────────────────── */

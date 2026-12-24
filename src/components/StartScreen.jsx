@@ -18,7 +18,7 @@ export default function StartScreen({ language, savedProgress, onStartNew, onRes
       <h1 className="de-title">
         개발자의 <span className="glitch">방탈출</span>
       </h1>
-      <div className="de-sub de-mono">{GAME.subtitle} — buggy AI containment</div>
+      <div className="de-sub de-mono">{GAME.subtitle} · buggy AI containment</div>
 
       <div className="de-story">{GAME.premise}</div>
 

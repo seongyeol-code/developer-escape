@@ -15,14 +15,17 @@ let muted = (() => {
   }
 })();
 
-function getCtx() {
-  if (muted || typeof window === 'undefined') return null;
+/** 효과음과 배경음이 함께 쓰는 AudioContext. 지원하지 않는 환경이면 null */
+export function audioContext() {
+  if (typeof window === 'undefined') return null;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   if (!ctx) ctx = new AC();
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
 }
+
+const getCtx = () => (muted ? null : audioContext());
 
 function tone({ freq = 440, endFreq, type = 'sine', gain = 0.06, duration = 0.08, delay = 0 }) {
   const c = getCtx();

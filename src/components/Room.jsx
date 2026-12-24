@@ -3,6 +3,7 @@ import { ChevronRight, BookOpen, Volume2, VolumeX, Clock, Home } from 'lucide-re
 import { escapeHotspotFor } from '../data/content.js';
 import { formatDuration } from '../state/gameReducer.js';
 import { isMuted, setMuted, sfx } from '../audio/sfx.js';
+import { startAmbience } from '../audio/ambience.js';
 import Hotspot from './Hotspot.jsx';
 import ObjectHotspot from './ObjectHotspot.jsx';
 import ExamineModal from './ExamineModal.jsx';
@@ -33,6 +34,9 @@ export default function Room({ room, state, dispatch, onGoHome }) {
   const discoveredCount = room.objects.filter(o => discovered.has(o.id)).length;
   const totalObjects    = room.objects.length;
   const anyModalOpen    = Boolean(examining || lockingId || puzzleId || padOpen || noteOpen);
+
+  // 방 배경음: 방에 있는 동안만 재생. 음소거하거나 방을 나가면 서서히 꺼진다
+  useEffect(() => (muted ? undefined : startAmbience(room.ambience)), [room.ambience, muted]);
 
   // N 키로 조사 노트 토글 (입력칸에 포커스가 있을 땐 무시)
   // e.key는 한글 입력 상태에서 'ㅜ'/'Process'가 되므로 물리 키(e.code)로 판정한다.
@@ -166,8 +170,8 @@ export default function Room({ room, state, dispatch, onGoHome }) {
             type="button"
             className="de-icon-btn"
             onClick={toggleMute}
-            title={muted ? '효과음 켜기' : '효과음 끄기'}
-            aria-label={muted ? '효과음 켜기' : '효과음 끄기'}
+            title={muted ? '소리 켜기' : '소리 끄기'}
+            aria-label={muted ? '소리 켜기' : '소리 끄기'}
           >
             {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
           </button>
