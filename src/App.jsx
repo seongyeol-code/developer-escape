@@ -120,8 +120,9 @@ function WinScreen({
   const E = GAME.ending;
   const cleared = ROOMS.filter(r => clearedRooms.has(r.id)).sort((a, b) => a.order - b.order);
   const codes = cleared.map(r => escapeCodeOf(r)).join(' · ');
-  const [before, after] = E.body.split('{codes}');
   const totalPuzzles = cleared.reduce((sum, r) => sum + r.puzzles.length, 0);
+  const left = Math.max(0, totalPuzzles - totalSolvedCount);
+  const [before, after] = (left > 0 ? E.bodySkipped : E.body).replace('{left}', left).split('{codes}');
 
   // AI 검증 퍼즐이 있으면 맹신 횟수로 마지막 한 줄을 고른다
   const traps = aiTrapCount(language);
@@ -144,6 +145,7 @@ function WinScreen({
         <b style={{ color: 'var(--cyan)' }}>{codes}</b>
         {after}
         <br /><br />
+        {verdict && <b className={`de-rank de-verdict ${verdict.tone}`}>「{verdict.title}」</b>}
         <span className={verdict ? `de-verdict ${verdict.tone}` : undefined}>{closing}</span>
       </p>
 

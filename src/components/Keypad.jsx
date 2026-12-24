@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { escapeCodeOf } from '../data/content.js';
+import { GAME, escapeCodeOf, escapeHotspotFor } from '../data/content.js';
 import { sfx } from '../audio/sfx.js';
 
 const ROWS = [
@@ -12,10 +12,12 @@ const ROWS = [
 export default function Keypad({ room, dispatch, onClose }) {
   const code = escapeCodeOf(room);
   const len = code.length; // 자릿수는 퍼즐 개수에서 파생
+  const eggs = GAME.escapeKinds[escapeHotspotFor(room).kind].easterEggs;
 
   const [digits, setDigits] = useState('');
   const [flash, setFlash] = useState(null); // null | 'ok' | 'err'
   const [shake, setShake] = useState(false);
+  const [egg, setEgg] = useState(null); // 이스터에그 문구. 다음 숫자를 누를 때까지 유지
   const [locked, setLocked] = useState(false);
   const timeouts = useRef([]);
 
@@ -37,6 +39,7 @@ export default function Keypad({ room, dispatch, onClose }) {
   const pressDigit = useCallback(d => {
     if (locked) return;
     sfx.key();
+    setEgg(null);
     setDigits(prev => (prev.length >= len ? prev : prev + d));
   }, [locked, len]);
 
@@ -56,6 +59,7 @@ export default function Keypad({ room, dispatch, onClose }) {
       after(400, finishExit);
     } else {
       setFlash('err');
+      setEgg(eggs?.[digits] ?? null);
       setShake(true);
       sfx.error();
       after(300, () => setShake(false));
@@ -65,7 +69,7 @@ export default function Keypad({ room, dispatch, onClose }) {
         setLocked(false);
       });
     }
-  }, [locked, digits, len, code, finishExit, after]);
+  }, [locked, digits, len, code, eggs, finishExit, after]);
 
   useEffect(() => {
     const onKey = e => {
@@ -87,7 +91,9 @@ export default function Keypad({ room, dispatch, onClose }) {
         role="dialog"
         aria-label="긴급 탈출 키패드"
       >
-        <div className="kp-title">긴급 탈출 코드 입력</div>
+        <div className={`kp-title${egg ? ' kp-egg' : ''}`} aria-live="polite">
+          {egg ?? '긴급 탈출 코드 입력'}
+        </div>
 
         <div className={`kp-display${flash ? ` flash-${flash}` : ''}`}>
           {Array.from({ length: len }).map((_, i) => (

@@ -70,6 +70,13 @@ for (const [k, def] of Object.entries(GAME.escapeKinds)) {
 }
 if (!GAME.ending?.verdicts?.some(v => v.min === 0)) err('GAME', 'ending.verdicts에 min: 0 구간이 없다 (맹신 0회일 때 문구 없음)');
 
+for (const v of GAME.ending?.verdicts ?? []) {
+  if (!v.title || !v.text) err('GAME', `ending.verdicts(min: ${v.min}): title·text 필수`);
+}
+for (const [k, tokens] of [['body', ['{codes}']], ['bodySkipped', ['{codes}', '{left}']]]) {
+  tokens.filter(t => !GAME.ending?.[k]?.includes(t)).forEach(t => err('GAME', `ending.${k}에 ${t} 자리가 없다`));
+}
+
 for (const room of ROOMS) {
   const R = room.id;
   if (room.puzzles.length === 0) {
@@ -153,6 +160,11 @@ for (const room of ROOMS) {
   const kind = room.escape?.kind ?? GAME.defaultEscapeKind;
   if (!GAME.escapeKinds[kind]) { err(R, `escape.kind '${kind}'가 GAME.escapeKinds에 없다`); continue; }
   const esc = escapeHotspotFor(room);
+  // 이스터에그: 정답과 겹치면 정답을 흘리고, 자릿수가 다르면 영영 안 나온다
+  for (const egg of Object.keys(GAME.escapeKinds[kind].easterEggs ?? {})) {
+    if (egg === escapeCodeOf(room)) err(R, `이스터에그 ${egg}가 탈출 코드와 같다`);
+    if (!/^\d+$/.test(egg) || egg.length !== escapeCodeOf(room).length) err(R, `이스터에그 ${egg}: 탈출 코드와 자릿수가 달라 입력할 수 없다`);
+  }
   if (!esc.pos) err(R, `탈출 인터페이스 위치 없음 (escape.pos도, ${kind}.defaultPos도 없음)`);
   const lo = room.escape?.lockout;
   if (lo && !(lo.maxFailures >= 1 && Array.isArray(lo.seconds) && lo.seconds.length && lo.seconds.every(s => s > 0))) {

@@ -104,6 +104,13 @@ export const GAME = {
       defaultPos: { left: "3.55%", top: "32%" },
       // 900px 이하(모바일 가로)에서 벽 원목 기둥에 맞춘 left 오버라이드. top은 breakpoint 무관하게 고정.
       defaultPosMobile: { left: "5%" },
+      // 이스터에그: 뻔한 코드를 넣으면 과거의 내가 핀잔을 준다. 채점에는 영향 없음(항상 오답).
+      // ⚠️ 정답의 숫자·자리·크기를 암시하는 문구 금지. 실제 탈출 코드와 겹치면 check가 오류로 잡는다.
+      easterEggs: {
+        "0000": "0000? 초기 비밀번호를 그대로 뒀을 것 같아? — 과거의 나",
+        "1234": "1234? 내가 그렇게 허술했을 것 같아? — 과거의 나",
+        "0404": "404: 비밀번호를 찾을 수 없음. …웃으라고 넣었다. — 과거의 나",
+      },
     },
     console: {
       label: "관리자 콘솔",
@@ -159,11 +166,14 @@ export const GAME = {
     emptyClues: "아직 발견한 단서 메모가 없다. 방 안을 조사해 단서를 모아라.",
     orderHint: "자리 순서가 숨겨진 방이다. 각 모듈의 첫 줄 주석과 발견한 단서 메모를 합쳐 순서를 추론하라.",
   },
-  // 탈출 성공 화면. {codes} = 방별 탈출 코드, {n} = AI 맹신 횟수, {traps} = 틀린 AI 답의 총수
+  // 탈출 성공 화면. {codes} = 방별 탈출 코드, {left} = 안 풀고 지나온 퍼즐 수,
+  // {n} = AI 맹신 횟수, {traps} = 틀린 AI 답의 총수
   ending: {
     eyebrow: "탈출 성공",
     title: "문이 열렸다.",
     body: "망가진 시스템의 버그를 전부 디버깅해 코드 {codes}를 완성하고, 무사히 방을 빠져나왔다.",
+    // Room 1은 코드를 직접 입력해 건너뛸 수 있다(의도된 설계) → 안 푼 퍼즐이 있으면 body 대신 이 문구
+    bodySkipped: "코드 {codes}로 탈출은 했다. 하지만 풀지 않은 버그 {left}개가 아직 그 방에 남아 있다.",
     closing: "다음엔 — AI가 뱉은 답을 한 번 더 검증할 것.", // AI 검증 퍼즐이 하나도 없을 때
     stats: {
       time: "탈출 시간",
@@ -171,11 +181,11 @@ export const GAME = {
       hints: "사용한 힌트",
       blindTrust: "AI 맹신",
     },
-    // AI 맹신 횟수별 마지막 한 줄: n 이상인 min 중 가장 큰 구간을 쓴다. tone = 글자색(good/warn/bad)
+    // AI 맹신 횟수별 칭호(title)와 마지막 한 줄(text): n 이상인 min 중 가장 큰 구간을 쓴다. tone = 글자색(good/warn/bad)
     verdicts: [
-      { min: 0, tone: "good", text: "AI 맹신 0회. AI가 자신 있게 내민 틀린 답 {traps}개를 하나도 그냥 믿지 않았다. — 검증하는 개발자." },
-      { min: 1, tone: "warn", text: "AI 맹신 {n}회 (틀린 답 {traps}개 중). 빠져나오긴 했다. 다음엔 근거부터 한 줄씩 따라가 볼 것." },
-      { min: 3, tone: "bad", text: "AI 맹신 {n}회 (틀린 답 {traps}개 중). 문은 열렸지만 — 갇혔던 이유를 또 반복할 뻔했다." },
+      { min: 0, tone: "good", title: "검증하는 개발자", text: "AI 맹신 0회. AI가 자신 있게 내민 틀린 답 {traps}개를 하나도 그냥 믿지 않았다." },
+      { min: 1, tone: "warn", title: "반쯤 믿은 개발자", text: "AI 맹신 {n}회 (틀린 답 {traps}개 중). 빠져나오긴 했다. 다음엔 근거부터 한 줄씩 따라가 볼 것." },
+      { min: 3, tone: "bad", title: "복붙 개발자", text: "AI 맹신 {n}회 (틀린 답 {traps}개 중). 문은 열렸지만 — 갇혔던 이유를 또 반복할 뻔했다." },
     ],
   },
   premise:
